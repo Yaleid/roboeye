@@ -21,13 +21,13 @@
 | 02 | [VLM 条件标注](02_vlm_labeling/) | 定义字段，写 prompt，由大 VLM 给每个片段打条件标签 | Yifei | 01 | 🟡 |
 | 03 | [人工评测集](03_human_eval/) | 人工标注和客观指标，作为评判模型的标准答案（pilot 58 个片段，human300） | Yifei | 01 | 🟡 |
 | 04 | [指令解析 / 任务归并](04_task_parsing/) | 把语言指令归并成任务组，例如 "open drawer"。它既是缺口矩阵的"任务"那一维，也是一个 baseline | **Lingwei** | 01 | ⬜ |
-| 05 | [分类体系归纳](05_taxonomy/) | 合并物体同义词（mug / cup）：先用文本嵌入聚类，再让 LLM 合并 | **Lingwei**（工具）+ Yifei | 02 | ⏳ |
-| 06 | [Baselines](06_baselines/) | CLIP 聚类、CLIP 文字匹配，统一成同一种接口 | **Lingwei** | 01 | ⬜ |
-| 07 | [缺口分析](07_gap_analysis/) | 任务 × 条件的缺口矩阵；每个缺口都要追溯到证据并分析原因 | Yifei | 02, 04, 05 | ⏳ |
-| 08 | [LoRA 蒸馏](08_lora/) | 把 32B 大模型的标注能力蒸馏到 4B 小模型 | Yifei | 02 | ⏳ |
-| 09 | [删除实验](09_removal_exp/) | 人为删掉某些条件组合，比较我们的方法和 3 个 baseline 能否把它们找回来 | Yifei | 03, 06, 07 | ⏳ |
-| 10 | [系统指标](10_system_metrics/) | 每小时视频的成本、吞吐量、显存、延迟 | Yifei | 02, 08 | 🟡 |
-| 11 | [Demo / 界面](11_demo/) | 覆盖地图（Embedding Atlas）、缺口矩阵、片段查看 | 待定 | 06, 07 | ⬜ |
+| 05 | [分类体系归纳](05_taxonomy/) | 合并物体同义词（mug / cup）：先用文本嵌入聚类，再让 LLM 合并 |  |  | ⏳ |
+| 06 | [Baselines](06_baselines/) | CLIP 聚类、CLIP 文字匹配，统一成同一种接口 |  |  | ⬜ |
+| 07 | [缺口分析](07_gap_analysis/) | 任务 × 条件的缺口矩阵；每个缺口都要追溯到证据并分析原因 |  |  | ⏳ |
+| 08 | [LoRA 蒸馏](08_lora/) | 把 32B 大模型的标注能力蒸馏到 4B 小模型 |  | | ⏳ |
+| 09 | [删除实验](09_removal_exp/) | 人为删掉某些条件组合，比较我们的方法和 3 个 baseline 能否把它们找回来 |  |  | ⏳ |
+| 10 | [系统指标](10_system_metrics/) | 每小时视频的成本、吞吐量、显存、延迟 |  |  | 🟡 |
+| 11 | [Demo / 界面](11_demo/) | 覆盖地图（Embedding Atlas）、缺口矩阵、片段查看 |  | | ⬜ |
 | 12 | [报告 / presentation](12_report/) | 最终报告和 presentation | 两人 | 全部 | ⬜ |
 
 Extension（时间够再做）：CLIP–VLM 混合方案（Lingwei）、自然语言查询和图表生成。
