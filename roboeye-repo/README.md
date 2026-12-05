@@ -24,11 +24,19 @@
 | 05 | [分类体系归纳](05_taxonomy/) | 合并物体同义词（mug / cup）：先用文本嵌入聚类，再让 LLM 合并 |  |  | ⏳ |
 | 06 | [Baselines](06_baselines/) | CLIP 聚类、CLIP 文字匹配，统一成同一种接口 |  |  | ⬜ |
 | 07 | [缺口分析](07_gap_analysis/) | 任务 × 条件的缺口矩阵；每个缺口都要追溯到证据并分析原因 |  |  | ⏳ |
-| 08 | [LoRA 蒸馏](08_lora/) | 把 32B 大模型的标注能力蒸馏到 4B 小模型 |  | | ⏳ |
+| 08 | [LoRA 蒸馏](08_lora/) | 把 32B 大模型的标注能力蒸馏到 4B 小模型 |  | | 🟡 |
 | 09 | [删除实验](09_removal_exp/) | 人为删掉某些条件组合，比较我们的方法和 3 个 baseline 能否把它们找回来 |  |  | ⏳ |
 | 10 | [系统指标](10_system_metrics/) | 每小时视频的成本、吞吐量、显存、延迟 |  |  | 🟡 |
 | 11 | [Demo / 界面](11_demo/) | 覆盖地图（Embedding Atlas）、缺口矩阵、片段查看 |  | | ⬜ |
 | 12 | [报告 / presentation](12_report/) | 最终报告和 presentation | 两人 | 全部 | ⬜ |
+
+### 当前结论（12/4，详见 [实验记录](docs/exp_frames_fields.md)）
+
+- **帧数定为 4 帧**：7 帧与 4 帧结果几乎相同，但贵 25%。
+- **光照保留，只分"太暗 / 正常"两档**：32B 单独问光照、先写观察再判断，与人工盲看对比太暗召回 0.83、精确 0.91（样本小，最终以 human300 为准）。"过亮/反光"在 DROID 里基本不存在，删除。
+- **视角、远近不用 VLM，改用元数据**（相机外参、机器人状态）：所有 prompt 变体都不达标；分类回答会随措辞整体翻转。
+- **放置、干扰物、桌面外观**保留，等 human300 人工标注后评估。
+- **LoRA 训练环境已装好**（torch 2.13 + transformers 5.22.2 + ms-swift 4.6.1 + peft 0.20）。
 
 Extension（时间够再做）：CLIP–VLM 混合方案（Lingwei）、自然语言查询和图表生成。
 
@@ -62,5 +70,6 @@ Extension（时间够再做）：CLIP–VLM 混合方案（Lingwei）、自然�
 
 ## 3. 文档
 
-- [docs/fields_v1.md](docs/fields_v1.md)：条件字段定义 v1（标注用什么字段、每个字段怎么判断）
+- [docs/fields_v1.md](docs/fields_v1.md)：条件字段定义（当前 v1.2：标注用什么字段、每个字段怎么判断、哪些改用元数据）
+- [docs/exp_frames_fields.md](docs/exp_frames_fields.md)：实验记录：帧数与字段（思考过程、实验数据、结论）
 - [docs/division_lingwei.md](docs/division_lingwei.md)：Lingwei 部分（04、05、06）的输入、输出和要求

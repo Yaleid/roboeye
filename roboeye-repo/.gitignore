@@ -1,0 +1,14 @@
+# 密钥和环境
+.hf_token
+*.token
+.env
+# 大文件：用脚本复现，不进仓库
+env/
+hf_cache/
+cache/
+data/frames/
+logs/
+*.ext3
+*.sif
+*.html
+__pycache__/
