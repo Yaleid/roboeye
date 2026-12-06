@@ -12,3 +12,4 @@ logs/
 *.sif
 *.html
 __pycache__/
+.venv/
