@@ -49,16 +49,11 @@ def parse_instruction(instruction):
             verb = f"{verb}+{second_verb}"
             target = second_target
         elif (
-            verb == "pick"
-            and any(
-                child.dep_ == "prt" and child.lower_ == "up"
-                for child in root.children
-            )
+            verb in {"pick", "take", "get", "remove", "move"}
             and second_verb in {"put", "place"}
             and second_target is not None
             and second_target.lower_ in {"it", "them"}
         ):
-            
             verb = "pick-place"
         else:
             return None
@@ -126,5 +121,4 @@ output_path = Path(__file__).with_name("task_table.parquet")
 pq.write_table(table, output_path)
 
 review_count = sum(row["task_group"] == "needs_review" for row in records)
-print(f"Saved {len(records)} rows to {output_path}")
 print(f"Needs review: {review_count}")
