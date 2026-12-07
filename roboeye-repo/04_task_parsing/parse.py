@@ -5,7 +5,8 @@ from pathlib import Path
 
 import spacy
 
-instructions_path = Path(__file__).resolve().parents[1] / "data" / "instructions.csv"
+data_dir = Path(__file__).resolve().parents[1] / "data"
+instructions_path = data_dir / "instructions.csv"
 nlp = spacy.load("en_core_web_sm")
 
 verb_map = {"put": "pick-place", "place": "pick-place", "shut": "close"}
@@ -117,7 +118,7 @@ schema = pa.schema([
 ])
 table = pa.Table.from_pylist(records, schema=schema)
 
-output_path = Path(__file__).with_name("task_table.parquet")
+output_path = data_dir / "task_table.parquet"
 pq.write_table(table, output_path)
 
 review_count = sum(row["task_group"] == "needs_review" for row in records)

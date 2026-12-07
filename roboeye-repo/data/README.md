@@ -32,7 +32,7 @@
 ## 用于任务归并（04）
 
 - 输入：`no_task=False` 的 3000 行的指令。
-- 输出：`task_table.parquet`，每行 `episode_index, verb, object, task_group`。要求见 [docs/division_lingwei.md](../docs/division_lingwei.md)。
+- 输出：`data/task_table.parquet`，每行 `episode_index, verb, object, task_group`。要求见 [docs/division_lingwei.md](../docs/division_lingwei.md)。
 
 ## 注意
 
