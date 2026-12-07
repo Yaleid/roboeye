@@ -72,5 +72,6 @@ Extension（时间够再做）：CLIP–VLM 混合方案（Lingwei）、自然�
 
 - [docs/fields_v1.md](docs/fields_v1.md)：条件字段定义（当前 v1.2：标注用什么字段、每个字段怎么判断、哪些改用元数据）
 - [docs/exp_frames_fields.md](docs/exp_frames_fields.md)：实验记录：帧数与字段（思考过程、实验数据、结论）
+- [docs/demo_spec.md](docs/demo_spec.md)：demo 要展示什么、界面、数据接口、时间
 - [data/README.md](data/README.md)：片段清单 manifest（3250 个片段）、校验值、给任务归并用的指令 CSV
 - [docs/division_lingwei.md](docs/division_lingwei.md)：Lingwei 部分（04、05、06）的输入、输出和要求
