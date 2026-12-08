@@ -12,3 +12,6 @@ logs/
 *.sif
 *.html
 __pycache__/
+
+# demo 数据 (约 150 MB, 从集群导出)
+11_demo/data/
