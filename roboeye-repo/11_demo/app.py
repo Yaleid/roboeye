@@ -107,7 +107,8 @@ with t2:
         g["比值"] = g["ratio"].clip(upper=2)
         g["标记"] = g.apply(lambda r: f"{r.observed}" + (" ⚠" if r.candidate_gap else ""), axis=1)
         tasks = g.groupby("task")["task_n"].first().sort_values(ascending=False).index.tolist()
-        base = alt.Chart(g).encode(x=alt.X("档位:N", sort=[LV[o] for o in order], title=None),
+        base = alt.Chart(g).encode(x=alt.X("档位:N", sort=[LV[o] for o in order], title=None,
+                                         axis=alt.Axis(labelAngle=0, orient="top", labelFontSize=13)),
                                    y=alt.Y("task:N", sort=tasks, title="任务"))
         heat = base.mark_rect().encode(
             color=alt.Color("比值:Q", scale=alt.Scale(scheme="redyellowgreen", domain=[0, 1, 2]),
@@ -139,7 +140,7 @@ with t3:
         r = X[X["label"] == pick].iloc[0]
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("实际 / 期望", f"{int(r.observed)} / {r.expected:.1f}")
-        c2.metric("校正后 q 值", f"{r.q:.3f}", help="多重比较校正后的显著性；< 0.05 说明不是碰巧")
+        c2.metric("校正后 q 值", f"{r.q:.3f}" if r.q >= 0.001 else "< 0.001", help="多重比较校正后的显著性；< 0.05 说明不是碰巧")
         c3.metric("按地点调整后 实际/期望", f"{r.ratio_site:.2f}", help="考虑这个任务来自哪些采集地点之后")
         c4.markdown(f"<div style='background:{CAT_COLOR.get(r.category, '#999')};color:white;padding:14px;"
                     f"border-radius:8px;text-align:center;font-size:20px'>{r.category}</div>", unsafe_allow_html=True)
@@ -147,8 +148,10 @@ with t3:
         st.markdown(f"**建议**：{r.suggestion}")
         sb = pd.DataFrame([x.rsplit(" ", 1) for x in str(r.site_breakdown).split(", ")], columns=["地点", "片段数"])
         sb["片段数"] = sb["片段数"].astype(int)
-        st.altair_chart(alt.Chart(sb).mark_bar().encode(x="片段数:Q", y=alt.Y("地点:N", sort="-x"))
-                        .properties(height=30 * len(sb), title=f"「{r.task}」的片段来自哪些地点"), width="stretch")
+        st.markdown(f"**「{r.task}」的片段来自哪些地点**")
+        st.altair_chart(alt.Chart(sb).mark_bar(size=22).encode(
+            x=alt.X("片段数:Q"), y=alt.Y("地点:N", sort="-x", title=None, axis=alt.Axis(labelLimit=200, labelFontSize=13)),
+            tooltip=["地点", "片段数"]).properties(height=max(160, 36 * len(sb))), width="stretch")
         col = f"{r.label_source}__{r.condition}"
         tk = C[C["task_group"] == r.task]
         hit, other = tk[tk[col] == r.level], tk[tk[col] != r.level]
@@ -169,7 +172,11 @@ with t4:
         a["显示"] = a.apply(lambda r: r["note"] if isinstance(r.get("note"), str) and r["note"] else
                             f"{r.kappa:.2f}（{r.kappa_lo:.2f}–{r.kappa_hi:.2f}）", axis=1)
         piv = a[a["field"].isin(COND)].pivot_table(index="field", columns="工具", values="显示", aggfunc="first")
+        piv = piv.reindex(index=[c for c in COND if c in piv.index],
+                          columns=[TOOL[t] for t in ("vlm_32b", "lora_4b", "clip_centered", "objective") if TOOL[t] in piv.columns])
         piv.index = piv.index.map(COND)
+        piv.index.name = "条件"
+        piv = piv.fillna("—")
         st.dataframe(piv, width="stretch")
         st.caption("数字为 kappa（括号内 95% 区间，按场景重抽样）：≥ 0.6 高，0.4–0.6 中，< 0.4 低。"
                    "结论：桌面、杂物用 VLM；视角、远近用元数据；CLIP 都不行。")
@@ -188,7 +195,8 @@ with t4:
             u = s[t] | s["vlm_32b"]
             rows.append({"条件": COND[c], "工具": TOOL[t], "它找到的缺口": len(s[t]), "32B 找到的": len(s["vlm_32b"]),
                          "重合": len(s[t] & s["vlm_32b"]), "重合度": round(len(s[t] & s["vlm_32b"]) / len(u), 2) if u else None})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    st.dataframe(pd.DataFrame(rows).fillna("—"), hide_index=True, width="stretch")
+    st.caption("重合度 = 两个工具都报出的缺口 / 任一工具报出的缺口。LoRA 和 32B 基本一致；CLIP 和 32B 几乎不重合。")
     if D["agree"] is not None:
         st.subheader("新地点上，各工具和 32B 的一致程度（kappa）")
         ag = D["agree"]
