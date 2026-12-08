@@ -28,7 +28,7 @@
 | 09 | [删除实验](09_removal_exp/) | 人为删掉某些条件组合，比较我们的方法和 3 个 baseline 能否把它们找回来 |  |  | ⏳ |
 | 10 | [系统指标](10_system_metrics/) | 每小时视频的成本、吞吐量、显存、延迟 |  |  | 🟡 |
 | 11 | [Demo / 界面](11_demo/) | 覆盖地图（Embedding Atlas）、缺口矩阵、片段查看 |  | | ⬜ |
-| 12 | [报告 / presentation](12_report/) | 最终报告和 presentation | 两人 | 全部 | ⬜ |
+| 12 | [报告 / presentation](12_report/) | 最终报告和 presentation | 两人 | 全部 | 🟡 |
 
 ### 当前结论（12/4，详见 [实验记录](docs/exp_frames_fields.md)）
 
