@@ -2,6 +2,7 @@
 
 - 在线 deck（可编辑、可导出 PPTX/PDF；目前只有 Lingwei 能打开，要给 Yifei 看需要在页面里分享）：https://claude.ai/artifact/7mxeNEUJ6RuVdHVqFWk5pB
 - `RoboEye_slides_1209.pdf`：12/8 草稿的 PDF 快照（本地渲染，排版可能和在线版本略有差别）
+- `RoboEye_slides_1209.pptx`：同一版的 PowerPoint，每页是一张图片，讲稿在备注里；要能编辑文字的版本，请从在线 deck 导出
 - 时长：15 分钟，其中 demo 约 2.5 分钟；讲稿里每页标了建议用时
 - 数字全部来自 `docs/results_summary.md` 和 `results/human300/eval_human300.md`；图用的是 `results/figures_pre/`（12/7 版本），figC、figD 如果 12/8 更新，需要替换
 
