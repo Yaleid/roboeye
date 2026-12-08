@@ -16,7 +16,7 @@
 
 ## 12/8
 - 完成：12/9 presentation 的 slides 草稿（17 页，英文，每页有讲稿和建议用时，按 15 分钟、其中 demo 2.5 分钟安排）。结构：问题 → 数据 → 打标签的工具（Qwen3-VL 32B/8B/4B、LoRA 4B、CLIP、几何用元数据）→ human300 准确率 → LoRA 和 32B 对比 → 缺口矩阵 → 关键缺口“开 × 高视角” → 删除实验 → 新地点重复验证 → 成本 → 结论和局限 → demo。
-- 结果在：[12_report/slides/](../12_report/slides/)（PDF 快照、大纲和讲稿）；在线可编辑版本的链接写在那里的 README 里。
+- 结果在：[12_report/slides/](../12_report/slides/)（PDF 和 PPTX 快照、大纲和讲稿）；在线可编辑版本的链接写在那里的 README 里。
 - 卡在：figC、figD 用的是 `results/figures_pre/` 的 12/7 版本；README 说 12/8 会更新（figC 的 open × high 一行、figD 的 seed2 区间），还没推上来。
 - 下一步：等新图替换后定稿；彩排计时；之后写最终报告（12/15）。
 - 需要 Yifei：推更新后的 figC、figD；确认 demo 的演示顺序（slides 最后一页的讲稿里写了建议：缺口矩阵 → 缺口详情 → 覆盖地图）。
