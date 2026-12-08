@@ -1,0 +1,25 @@
+condition,frac,method,trials,found,recall,recall_CI,found_but_flagged_before,mean_new_false_alarms
+elevation,0.9,instruction,18,0,0.0,"(0.0, 0.18)",0,0.0
+elevation,0.9,metadata,18,12,0.67,"(0.44, 0.84)",0,0.0
+elevation,0.9,vlm_32b,18,1,0.06,"(0.01, 0.26)",0,0.0
+elevation,0.9,vlm_4b,18,0,0.0,"(0.0, 0.18)",0,0.0
+elevation,1.0,instruction,18,0,0.0,"(0.0, 0.18)",0,0.0
+elevation,1.0,metadata,18,14,0.78,"(0.55, 0.91)",0,0.0
+elevation,1.0,vlm_32b,18,1,0.06,"(0.01, 0.26)",0,0.0
+elevation,1.0,vlm_4b,18,0,0.0,"(0.0, 0.18)",0,0.0
+lighting,0.9,instruction,6,0,0.0,"(0.0, 0.39)",0,0.0
+lighting,0.9,metadata,6,5,0.83,"(0.44, 0.97)",0,0.0
+lighting,0.9,vlm_32b,6,0,0.0,"(0.0, 0.39)",0,0.0
+lighting,0.9,vlm_4b,6,0,0.0,"(0.0, 0.39)",0,0.0
+lighting,1.0,instruction,6,0,0.0,"(0.0, 0.39)",0,0.0
+lighting,1.0,metadata,6,6,1.0,"(0.61, 1.0)",0,0.0
+lighting,1.0,vlm_32b,6,0,0.0,"(0.0, 0.39)",0,0.0
+lighting,1.0,vlm_4b,6,0,0.0,"(0.0, 0.39)",0,0.0
+reach,0.9,instruction,18,0,0.0,"(0.0, 0.18)",0,0.0
+reach,0.9,metadata,18,15,0.83,"(0.61, 0.94)",0,0.0
+reach,0.9,vlm_32b,18,0,0.0,"(0.0, 0.18)",0,0.0
+reach,0.9,vlm_4b,18,0,0.0,"(0.0, 0.18)",0,0.0
+reach,1.0,instruction,18,0,0.0,"(0.0, 0.18)",0,0.0
+reach,1.0,metadata,18,16,0.89,"(0.67, 0.97)",0,0.0
+reach,1.0,vlm_32b,18,0,0.0,"(0.0, 0.18)",0,0.0
+reach,1.0,vlm_4b,18,0,0.0,"(0.0, 0.18)",0,0.0

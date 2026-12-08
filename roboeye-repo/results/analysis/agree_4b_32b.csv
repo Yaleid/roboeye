@@ -1,0 +1,5 @@
+field,n,agree,T_dist,S_dist
+lighting,3250,0.969,"{'normal': 0.95, 'too_dark': 0.05, 'unclear': 0.0}","{'normal': 0.96, 'too_dark': 0.04, 'unclear': 0.0}"
+table_appearance,3237,0.863,"{'plain_light': 0.45, 'textured_or_patterned': 0.36, 'plain_dark': 0.19, 'unclear': 0.0}","{'plain_light': 0.42, 'textured_or_patterned': 0.42, 'plain_dark': 0.15, 'unclear': 0.0}"
+distractors,3237,0.554,"{'some': 0.39, 'many': 0.33, 'few': 0.28}","{'few': 0.57, 'some': 0.26, 'many': 0.17}"
+target_placement,3237,0.822,"{'on_surface': 0.81, 'in_container': 0.1, 'unclear': 0.07, 'elevated': 0.02}","{'on_surface': 0.89, 'in_container': 0.05, 'unclear': 0.04, 'elevated': 0.02}"

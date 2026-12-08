@@ -1,0 +1,6 @@
+model,step,gpus,s_per_clip,gpu_s_per_clip,gpu_h_per_video_h
+Qwen3-VL-8B-Instruct,main (4 帧),1,0.373,0.373,0.0223
+Qwen3-VL-4B-Instruct,main (4 帧),1,0.231,0.231,0.0138
+Qwen3-VL-32B-Instruct-FP8,main (4 帧),2,0.766,1.532,0.0914
+Qwen3-VL-32B-Instruct-FP8,lighting L2 (1 帧),2,0.13,0.26,0.0155
+Qwen3-VL-4B-Instruct,lighting L2 (1 帧),1,0.035,0.035,0.0021

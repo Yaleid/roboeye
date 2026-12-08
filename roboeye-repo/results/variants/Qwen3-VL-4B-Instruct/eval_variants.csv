@@ -1,0 +1,4 @@
+variant,field,n,scored,rho,rho_CI,dist,high_recall,high_prec,high_n_said,low_recall,low_prec,low_n_said,pass
+v1_full_f1,elev,400,400,0.117,"(np.float64(-0.013), np.float64(0.21))","oblique 0.98, high_overhead 0.01, low_level 0.01",0.041,0.75,4,0.013,0.5,2,False
+v1_full_f4,elev,400,400,0.08,"(np.float64(-0.09), np.float64(0.19))","oblique 0.99, high_overhead 0.01",0.041,0.75,4,0.0,,0,False
+v1_full_f4,reach,372,360,0.102,"(np.float64(0.014), np.float64(0.182))","near_robot 0.87, middle 0.09, unclear 0.03",0.0,,0,0.962,0.234,325,False

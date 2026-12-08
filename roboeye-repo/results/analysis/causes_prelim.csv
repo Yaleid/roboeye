@@ -1,0 +1,11 @@
+condition,level,n,share_of_all,top_site,top_site_share,n_sites,top_collector_share,n_collectors
+lighting,too_dark,148,0.046,403 Fairmont,0.89,5,0.9,7
+elevation,low,327,0.101,KAIST,0.43,6,0.28,14
+elevation,high,339,0.104,Gates,0.34,6,0.34,10
+reach,near,281,0.086,TRI,0.29,6,0.38,20
+reach,far,299,0.092,403 Fairmont,0.2,6,0.34,24
+table_appearance,plain_dark,627,0.193,KAIST,0.36,6,0.31,19
+table_appearance,textured_or_patterned,1154,0.355,BAIR,0.39,6,0.14,26
+distractors,many,1070,0.329,TRI,0.34,6,0.35,25
+target_placement,in_container,331,0.102,Gates,0.25,6,0.22,25
+target_placement,elevated,67,0.021,Autolab,0.45,6,0.31,9

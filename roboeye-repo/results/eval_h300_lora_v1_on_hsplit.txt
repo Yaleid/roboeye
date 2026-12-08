@@ -1,0 +1,31 @@
+== E. LoRA: 场景在训练集中出现过 / 没出现过 ==
+ scene_in_train        system            field   n   acc         acc_CI  kappa
+           True     32B final         lighting 120 0.950 (0.907, 0.984)  0.477
+           True     32B final table_appearance 119 0.807 (0.712, 0.887)  0.670
+           True     32B final      distractors 117 0.735 (0.645, 0.814)  0.596
+           True     32B final target_placement 118 0.822 (0.743, 0.894)  0.349
+           True      4B final         lighting 120 0.958 (0.907, 0.992)  0.525
+           True      4B final table_appearance 120 0.900 (0.839, 0.954)  0.827
+           True      4B final      distractors 118 0.500 (0.383, 0.616)  0.285
+           True      4B final target_placement 119 0.849  (0.762, 0.92)  0.049
+           True 4B LoRA final         lighting 120 0.983   (0.958, 1.0)  0.848
+           True 4B LoRA final table_appearance 120 0.833 (0.745, 0.909)  0.717
+           True 4B LoRA final      distractors 118 0.669  (0.571, 0.77)  0.495
+           True 4B LoRA final target_placement 119 0.765 (0.678, 0.844)  0.242
+          False     32B final         lighting 180 0.939 (0.901, 0.971)  0.590
+          False     32B final table_appearance 180 0.789  (0.704, 0.86)  0.658
+          False     32B final      distractors 177 0.655  (0.58, 0.733)  0.476
+          False     32B final target_placement 180 0.806 (0.733, 0.868)  0.192
+          False      4B final         lighting 180 0.928 (0.885, 0.963)  0.515
+          False      4B final table_appearance 180 0.839 (0.773, 0.898)  0.739
+          False      4B final      distractors 177 0.503 (0.421, 0.583)  0.291
+          False      4B final target_placement 180 0.839 (0.768, 0.899)  0.171
+          False 4B LoRA final         lighting 180 0.933 (0.888, 0.968)  0.612
+          False 4B LoRA final table_appearance 180 0.811 (0.742, 0.875)  0.697
+          False 4B LoRA final      distractors 177 0.655 (0.577, 0.724)  0.471
+          False 4B LoRA final target_placement 180 0.744  (0.67, 0.812)  0.131
+
+== F. 视角/远近: VLM (v1, 4 帧) 与元数据, 场景 bootstrap ==
+model            field    n  n_scenes    rho    rho_CI_scene
+  32B camera_elevation 3240       432  0.066 (-0.099, 0.211)
+  32B     target_reach 2711       412  0.065   (0.006, 0.12)

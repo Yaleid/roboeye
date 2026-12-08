@@ -1,0 +1,119 @@
+片段 3000 | 任务大类 17 | 标签列: ['clip_centered__distractors', 'clip_centered__elevation', 'clip_centered__lighting', 'clip_centered__reach', 'clip_centered__table_appearance', 'clip_raw__distractors', 'clip_raw__elevation', 'clip_raw__lighting', 'clip_raw__reach', 'clip_raw__table_appearance', 'lora_4b__distractors', 'lora_4b__elevation', 'lora_4b__lighting', 'lora_4b__reach', 'lora_4b__table_appearance', 'objective__elevation', 'objective__lighting', 'objective__reach', 'vlm_32b__distractors', 'vlm_32b__elevation', 'vlm_32b__lighting', 'vlm_32b__reach', 'vlm_32b__table_appearance', 'vlm_4b__distractors', 'vlm_4b__elevation', 'vlm_4b__lighting', 'vlm_4b__reach', 'vlm_4b__table_appearance']
+A_objective lighting: 候选格子 3, 试验 3: [('press', 'too_dark', 12), ('move', 'too_dark', 34), ('pick-place', 'too_dark', 230)]
+A_objective elevation: 候选格子 13, 试验 13: [('move', 'low', 27), ('move', 'high', 40), ('open', 'low', 15), ('turn', 'low', 46), ('close', 'low', 12), ('other', 'low', 10), ('press', 'low', 10), ('pick-place', 'low', 140), ('hang', 'low', 8), ('pick-place', 'high', 254), ('pour', 'low', 8), ('push', 'low', 13), ('pull', 'low', 13)]
+A_objective reach: 候选格子 11, 试验 11: [('turn', 'near', 25), ('press', 'near', 18), ('pick-place', 'far', 181), ('close', 'near', 8), ('open', 'far', 8), ('open', 'near', 11), ('move', 'near', 20), ('use', 'near', 11), ('move', 'far', 55), ('other', 'far', 9), ('pick-place', 'near', 132)]
+B_ref32b lighting: 候选格子 3, 试验 3: [('turn', 'too_dark', 8), ('pick-place', 'too_dark', 78), ('move', 'too_dark', 27)]
+B_ref32b table_appearance: 候选格子 19, 试验 19: [('other', 'textured_or_patterned', 22), ('move', 'plain_dark', 86), ('press', 'plain_dark', 15), ('stack', 'textured_or_patterned', 22), ('pour', 'textured_or_patterned', 11), ('other', 'plain_dark', 18), ('push', 'textured_or_patterned', 14), ('pick-place', 'textured_or_patterned', 742), ('pour', 'plain_dark', 13), ('open', 'plain_dark', 16), ('pick-place', 'plain_dark', 338), ('turn', 'textured_or_patterned', 25), ('fold', 'plain_dark', 23), ('move', 'textured_or_patterned', 147), ('open', 'textured_or_patterned', 17), ('use', 'plain_dark', 13), ('use', 'textured_or_patterned', 14), ('close', 'plain_dark', 12), ('turn', 'plain_dark', 30)]
+B_ref32b distractors: 候选格子 23, 试验 20: [('pick-place', 'many', 566), ('close', 'few', 23), ('press', 'many', 38), ('push', 'few', 16), ('pull', 'few', 12), ('stack', 'many', 19), ('pick-place', 'few', 565), ('other', 'few', 11), ('open', 'many', 41), ('other', 'many', 30), ('use', 'few', 11), ('move', 'few', 84), ('turn', 'few', 33), ('push', 'many', 13), ('use', 'many', 35), ('move', 'many', 138), ('close', 'many', 28), ('fold', 'many', 8), ('press', 'few', 16), ('open', 'few', 34)]
+
+== 主表: thr = 0.25, 删除 100% ==
+       part        condition        method  trials  found  recall    recall_CI  found_but_flagged_before  mean_new_false_alarms
+A_objective        elevation clip_centered      13      0    0.00  (0.0, 0.23)                         0                   0.00
+A_objective        elevation      clip_raw      13      0    0.00  (0.0, 0.23)                         0                   0.00
+A_objective        elevation   instruction      13      2    0.15 (0.04, 0.42)                         0                   0.00
+A_objective        elevation       lora_4b      13      0    0.00  (0.0, 0.23)                         0                   0.00
+A_objective        elevation       vlm_32b      13      0    0.00  (0.0, 0.23)                         0                   0.00
+A_objective        elevation        vlm_4b      13      0    0.00  (0.0, 0.23)                         0                   0.00
+A_objective         lighting clip_centered       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective         lighting      clip_raw       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective         lighting   instruction       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective         lighting       lora_4b       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective         lighting       vlm_32b       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective         lighting        vlm_4b       3      0    0.00  (0.0, 0.56)                         0                   0.00
+A_objective            reach clip_centered      11      0    0.00  (0.0, 0.26)                         0                   0.00
+A_objective            reach      clip_raw      11      0    0.00  (0.0, 0.26)                         0                   0.00
+A_objective            reach   instruction      11      0    0.00  (0.0, 0.26)                         0                   0.00
+A_objective            reach       lora_4b      11      0    0.00  (0.0, 0.26)                         0                   0.00
+A_objective            reach       vlm_32b      11      0    0.00  (0.0, 0.26)                         0                   0.00
+A_objective            reach        vlm_4b      11      0    0.00  (0.0, 0.26)                         0                   0.00
+   B_ref32b      distractors clip_centered      20      2    0.10  (0.03, 0.3)                         0                   0.00
+   B_ref32b      distractors      clip_raw      20      1    0.05 (0.01, 0.24)                         0                   0.05
+   B_ref32b      distractors   instruction      20      1    0.05 (0.01, 0.24)                         0                   0.00
+   B_ref32b      distractors       lora_4b      20      6    0.30 (0.15, 0.52)                         0                   0.05
+   B_ref32b      distractors        vlm_4b      20      5    0.25 (0.11, 0.47)                         0                   0.05
+   B_ref32b         lighting clip_centered       3      0    0.00  (0.0, 0.56)                         0                   0.00
+   B_ref32b         lighting      clip_raw       3      0    0.00  (0.0, 0.56)                         0                   0.00
+   B_ref32b         lighting   instruction       3      0    0.00  (0.0, 0.56)                         0                   0.00
+   B_ref32b         lighting       lora_4b       3      0    0.00  (0.0, 0.56)                         0                   0.00
+   B_ref32b         lighting        vlm_4b       3      0    0.00  (0.0, 0.56)                         0                   0.00
+   B_ref32b table_appearance clip_centered      19      1    0.05 (0.01, 0.25)                         0                   0.00
+   B_ref32b table_appearance      clip_raw      19      0    0.00  (0.0, 0.17)                         0                   0.00
+   B_ref32b table_appearance   instruction      19      0    0.00  (0.0, 0.17)                         0                   0.00
+   B_ref32b table_appearance       lora_4b      19     15    0.79 (0.57, 0.91)                         0                   0.05
+   B_ref32b table_appearance        vlm_4b      19     12    0.63 (0.41, 0.81)                         0                   0.16
+
+== 阈值曲线: 找回率 (删除 100%), 行 = 部分/条件/方法, 列 = 阈值 ==
+thr                                         0.10  0.25  0.40  0.50
+part        condition        method                               
+A_objective elevation        clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.08  0.08
+                             instruction    0.00  0.15  0.15  0.15
+                             lora_4b        0.00  0.00  0.00  0.08
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+            lighting         clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+            reach            clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+B_ref32b    distractors      clip_centered  0.00  0.10  0.10  0.10
+                             clip_raw       0.05  0.05  0.10  0.15
+                             instruction    0.00  0.05  0.10  0.10
+                             lora_4b        0.10  0.30  0.70  0.80
+                             vlm_4b         0.05  0.25  0.40  0.40
+            lighting         clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.33
+                             vlm_4b         0.00  0.00  0.33  0.33
+            table_appearance clip_centered  0.00  0.05  0.11  0.11
+                             clip_raw       0.00  0.00  0.00  0.05
+                             instruction    0.00  0.00  0.05  0.11
+                             lora_4b        0.42  0.79  0.84  0.89
+                             vlm_4b         0.32  0.63  0.79  0.79
+
+== 阈值曲线: 平均新增误报 (删除 100%) ==
+thr                                         0.10  0.25  0.40  0.50
+part        condition        method                               
+A_objective elevation        clip_centered  0.00  0.00  0.08  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+            lighting         clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+            reach            clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_32b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+B_ref32b    distractors      clip_centered  0.00  0.00  0.05  0.00
+                             clip_raw       0.00  0.05  0.00  0.05
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.05  0.05  0.05  0.10
+                             vlm_4b         0.00  0.05  0.15  0.65
+            lighting         clip_centered  0.00  0.00  0.00  0.00
+                             clip_raw       0.00  0.00  0.00  0.00
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.00  0.00  0.00
+                             vlm_4b         0.00  0.00  0.00  0.00
+            table_appearance clip_centered  0.00  0.00  0.05  0.16
+                             clip_raw       0.00  0.00  0.00  0.05
+                             instruction    0.00  0.00  0.00  0.00
+                             lora_4b        0.00  0.05  0.11  0.11
+                             vlm_4b         0.00  0.16  0.11  0.11
+
+写入: /scratch/ym3633/roboeye/results/removal_v2/trials.csv, /scratch/ym3633/roboeye/results/removal_v2/summary.csv
