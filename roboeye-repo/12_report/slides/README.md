@@ -1,94 +1,66 @@
 # RoboEye 12/9 presentation：大纲和讲稿
 
-- 时长：15 分钟，其中 demo 约 2.5 分钟；讲稿里每页标了建议用时
-- 数字全部来自 `docs/results_summary.md` 和 `results/human300/eval_human300.md`；图用的是 `results/figures_pre/`（12/7 版本），figC、figD 如果 12/8 更新，需要替换
+- 按 12/8 新框架：10 页 + demo 页；slides 约 9.5 分钟，demo 约 4.5 分钟；讲稿里每页标了建议用时
+- 数字来自 `docs/results_summary.md`（含 12/8 新增的 2b、3、9 节）和 `results/errors/errors.md`；图用 `results/figures_pre/` 的 12/8 版本
+- `RoboEye_slides_1209.pptx` 每页是一张图片，讲稿在备注里
+- 第 7 页的示例图是占位，等网站缺口矩阵截图（Yifei）
 
-| # | 标题 | 用到的图 / 来源 |
+| # | 标题 | 用到的图 |
 |---|---|---|
-| 1 | RoboEye | — |
-| 2 | Robot datasets log the task, not the conditions | — |
-| 3 | Can VLM labels find condition gaps more reliably than CLIP? | — |
-| 4 | 3,250 DROID clips from 6 sites, 4 frames each | frames_preview (top 2 rows) |
-| 5 | Pick the tool by the kind of condition | — |
-| 6 | VLMs label content well; CLIP is near chance | figA |
-| 7 | Images can’t measure viewpoint or distance | — |
-| 8 | A LoRA 4B matches 32B at a seventh of the cost | figD |
-| 9 | 12 task families × 5 conditions | heatmap_vlm_32b |
-| 10 | Seven candidates, three explanations | — |
-| 11 | Nobody films “open” from a high viewpoint | gap_elevation_high_open |
-| 12 | Delete a cell, then see who finds the hole | figB |
-| 13 | Site-caused gaps vanish at new sites | figC |
-| 14 | 32B-level labels at 1/7 the GPU time | — |
-| 15 | The right tool depends on the condition | — |
-| 16 | What we can’t claim yet | — |
-| 17 | RoboEye explorer | — |
+| 1 | RoboEye: finding the conditions a robot dataset never recorded | — |
+| 2 | Robot datasets log the task, not the conditions | gap_elevation_high_open |
+| 3 | Label every clip, count task × condition, explain the gaps | frames_preview (top 2 rows) |
+| 4 | Pick the tool by the kind of condition | — |
+| 5 | Content: VLM wins. Geometry: use metadata. | figA、杂物混淆矩阵（slide 上直接画的） |
+| 6 | Tool choice decides which gaps you can find | figB |
+| 7 | Seven candidate gaps, three explanations | gap_elevation_high_open, gap_table_appearance_textured_or_patterned_press |
+| 8 | No original gap remains at the 6 new sites | figC (12/8) |
+| 9 | A LoRA 4B matches 32B at a seventh of the cost | figD (12/8) |
+| 10 | The right tool depends on the condition | — |
+| 11 | RoboEye explorer | — |
 
 ## 讲稿（speaker notes）
 
-### 1. RoboEye
+### 1. RoboEye: finding the conditions a robot dataset never recorded
 
-~20 s. Introduce ourselves. One-line pitch: robot datasets tell you which tasks were done, not under what conditions. We label conditions automatically and find task × condition cells that are nearly empty.
+15 s. Introduce ourselves. One line: which tool you use to label conditions decides which gaps you can find.
 
 ### 2. Robot datasets log the task, not the conditions
 
-~45 s. Motivate with the concrete example we found: “open” tasks are common, high viewpoints are common, but the combination has 1 clip against 11.5 expected. Nobody can see this from the task list alone. Our goal: find such task × condition gaps automatically.
+45 s. An instruction says what was done, not the lighting, table, clutter or where the camera was. So a task can look well covered while some conditions are almost missing. Example from our DROID subset: “open” × high viewpoint has 1 clip, 11.5 expected. Say “in our subset”, not “nobody does this”.
 
-### 3. Can VLM labels find condition gaps more reliably than CLIP?
+### 3. Label every clip, count task × condition, explain the gaps
 
-~45 s. Main question: VLM vs CLIP for condition-level gaps. RQ(a): distillation to 4B. Three-step pipeline; step 1 is where the tool choice matters, step 3 is what makes a gap actionable.
+1 min. Three steps: give every clip condition labels; count each task × condition cell and flag cells far below expectation; explain why. The key is step 1: which tool. Main question: can VLM labels find condition gaps more reliably than CLIP? RQ(a), cheaper labeling, comes on slide 9. Data: 3,250 clips (3,000 with instructions), 6 sites, 432 scenes, frames at 5/35/65/95%; human300 blind labels; 3,000 clips from 6 new sites for replication.
 
-### 4. 3,250 DROID clips from 6 sites, 4 frames each
+### 4. Pick the tool by the kind of condition
 
-~40 s. Frames at 5/35/65/95% of each clip (4 frames chosen by ablation). human300 covers 195 scenes and 4 fields. The original source went offline, so the replication set comes from nvidia/Cosmos3-DROID at the same 640×360 resolution.
+45 s. Content needs scene understanding → VLM on 4 frames. Lighting is a separate VLM call. Geometry comes from camera extrinsics and robot state (next slide shows why). CLIP baseline (Lingwei): average CLIP embedding of 4 frames, 17 condition prompts × 3 phrasings, raw and mean-centered, fixed before seeing results.
 
-### 5. Pick the tool by the kind of condition
+### 5. Content: VLM wins. Geometry: use metadata.
 
-~45 s. Key design choice: different tools for different condition types. Content needs scene understanding, so VLM. Lighting is a separate VLM call that writes an observation first. Geometry comes from metadata (next slides show why). CLIP baseline is Lingwei's implementation: average CLIP embedding of the 4 frames, 17 condition descriptions × 3 phrasings; both scoring rules fixed before looking at results.
+1 min 15 s. Left: kappa vs. one blind annotator. Table: 32B 0.67, LoRA 0.71, CLIP 0.17. Clutter: 0.52 / 0.48 / 0.14. CLIP is near chance on content (balanced accuracy 0.41–0.45 vs 0.33), and CLIP-paper-style prompts don’t fix it. Lighting at the same false-alarm rate: 32B catches 48% of dark clips, CLIP 28%. Right: 32B errors on clutter are mostly adjacent levels (many → some 34, some → few 24); many vs few swapped only 7 times, so not random. Bottom: geometry. 32B’s viewpoint answers correlate 0.07 with camera pitch; one phrasing gave 100% “oblique”, another 100% “top-down”. CLIP with new prompts reaches 0.37 but depends on wording. So geometry comes from metadata.
 
-### 6. VLMs label content well; CLIP is near chance
+### 6. Tool choice decides which gaps you can find
 
-~60 s. We report kappa and balanced accuracy because classes are imbalanced. Content: VLM confidence intervals don’t overlap CLIP’s. Lighting: compare at equal false-alarm rate; CLIP’s threshold was tuned on these same 300 clips, so it is CLIP’s best case. 8B was weaker (lighting kappa 0.14). Placement was dropped as a main field: 94% of clips are “flat on surface” and kappa ≤ 0.26.
+1 min. Delete every clip of one task × condition cell (32B labels as reference), let each method relabel and run the gap rule; same cells for all methods, four thresholds. VLMs find the hole; CLIP does not at any threshold. Reversed: holes made with CLIP labels aren’t found by VLMs either. So the two tools see different gaps, and human300 (previous slide) says the VLM is the one that’s right. Caveat: 32B reference favors LoRA, its student.
 
-### 7. Images can’t measure viewpoint or distance
+### 7. Seven candidate gaps, three explanations
 
-~35 s. All image methods have near-zero correlation with the objective geometry. Answers flip wholesale when the question is reworded. Surprise: CLIP with CLIP-paper-style prompts has a moderate 0.37 correlation with pitch, but it depends heavily on wording; reach stays at 0. In the removal experiment, every image method finds ≈0% of geometry gaps.
+1 min 30 s. Rule: expected ≥ 5 and observed / expected < 0.25, BH correction over 167 cells, then recompute expectation within each site. open × high stays at 0.07 within sites, so no single site explains it: all 6 original sites rarely film opening from high. stack needs several objects, so little clutter is implied. press/close × patterned: the sites that did these tasks mostly have plain tables. Last column previews the next slide. [Yifei: website gap-matrix screenshot can replace the example strips.]
 
-### 8. A LoRA 4B matches 32B at a seventh of the cost
+### 8. No original gap remains at the 6 new sites
 
-~50 s. Student trained on 32B labels for ~2,900 clips, split by scene, human300 excluded, dark clips oversampled 3×. Rank 16, 33M trainable params. Agreement with 32B on human300: clutter 0.54 → 0.79. Hidden-scene version shows it generalizes to unseen scenes. Cost: 0.107 vs 0.016 GPU hours per hour of video, about 6.7× cheaper.
+1 min. New sites from Cosmos3-DROID; viewpoint and reach added from lerobot/droid_1.0.1 metadata (2,996 of 3,040 matched). None of the 7 original gaps reappears, including open × high (5 / 7.7). So a gap is specific to the data collected; collecting at other sites fills it. Table: LoRA never saw these sites and still tracks 32B; CLIP stays near zero (−0.02 to 0.14). Only new-site candidate: fold × high viewpoint, 0 / 5.1, q = 0.067, not significant.
 
-### 9. 12 task families × 5 conditions
+### 9. A LoRA 4B matches 32B at a seventh of the cost
 
-~45 s. Tasks: Lingwei’s spaCy parsing (680 fine tasks) merged into 17 families following DROID’s verb merging; merge table fixed before seeing results; 12 families have ≥30 clips (2,931 clips). Content and lighting from 32B labels, geometry from metadata. Then BH correction over 167 testable cells and a site-stratified expectation to see whether the collection site explains the gap. Lighting yields no testable gaps: only 5% of clips are dark.
+1 min. Student trained on 32B labels for ~2,900 clips (rank 16, 1 epoch, 58 min on one A100). Clutter kappa 0.29 (plain 4B) → 0.48, near 32B’s 0.52. Second seed: kappa within 0.03. With half the human300 scenes hidden in training, accuracy on those 180 clips is unchanged. Cost 0.107 vs 0.016 GPU hours per video hour. CLIP prefilter: CLIP picks the darkest 20%, VLM judges only those, lighting kappa barely drops (preliminary, 25 dark clips).
 
-### 10. Seven candidates, three explanations
+### 10. The right tool depends on the condition
 
-~60 s. Real gap: stays empty even within each site. Stacking needs several objects, so “little clutter” is implied by the task. Site-caused: the sites that did “press” mostly have plain tables. Site-caused is still a gap for a user of the dataset, but the analysis says how to fill it: collect “press” at a site with patterned tables. turn × high: KAIST has 67 of the turn clips.
+1 min. Main question answered by condition type. Limitations: one annotator, no inter-annotator agreement; DROID only, site and collector confounded; 25 dark clips in human300; removal uses 32B as reference, which favors LoRA; gaps hold for this dataset, not all robot data.
 
-### 11. Nobody films “open” from a high viewpoint
+### 11. RoboEye explorer
 
-~45 s. This is the strongest finding: it survives multiple-comparison correction and is not explained by site. Top row of the image is the one high-viewpoint clip; bottom row shows other “open” clips. It is a geometry condition, so it was found with metadata, not with VLM or CLIP. Next step: pull metadata for the new sites from lerobot/droid_1.0.1 to test it there.
-
-### 12. Delete a cell, then see who finds the hole
-
-~50 s. We remove all clips of one task × condition cell, using 32B labels as reference, then each method re-labels and runs the gap rule. Same cells for every method, four thresholds. Conclusion holds at every threshold. Geometry: every image method ≈ 0%, which again supports metadata. Lighting has only 3 testable cells. Takeaway: removal shows the tools see different gaps; human300 tells us which tool is right.
-
-### 13. Site-caused gaps vanish at new sites
-
-~50 s. Original source went offline; we mapped Cosmos3-DROID back to DROID to get sites. LoRA drops about 0.06–0.10 kappa but stays close to 32B. Site-caused gaps close at new sites (close × patterned 4/23.2 → 19/23.4; press × patterned 5/28.5 → 16/19.9), confirming the site analysis and the advice to collect at other sites. 32B finds no content gaps at the new sites: their conditions are more balanced, so pooling sites reduces gaps.
-
-### 14. 32B-level labels at 1/7 the GPU time
-
-~40 s. RQ(a) answer: LoRA 4B gives 32B-level labels at about 1/7 the GPU time. CLIP is cheapest but can’t label content. A small efficiency win: use CLIP only to rank clips by darkness and send the top 20% to the VLM; accuracy barely drops for 32B and it saves 80% of lighting calls. “VLM or CLIP” union did not help.
-
-### 15. The right tool depends on the condition
-
-~40 s. Answer to the main question: yes for content conditions, VLM labels find gaps CLIP can’t; for geometry, neither does, so use metadata. RQ(a): yes, LoRA 4B matches 32B at ~1/7 the cost and holds at unseen scenes and new sites.
-
-### 16. What we can’t claim yet
-
-~30 s. Be upfront. Placement options didn’t fit open/drawer tasks and 94% of clips were “on surface”, so it was demoted. New-site task families use only the first word of the instruction (no spaCy on the cluster), vs. 82% parsed at original sites.
-
-### 17. RoboEye explorer
-
-~2.5 min demo (graded separately). Switch to the Streamlit app (11_demo/app.py). Suggested path: 1) gap matrix, click open × high viewpoint; 2) gap detail with example clips; 3) coverage map showing new sites filling the patterned-table gaps. End on this slide for questions.
+4 min 30 s (website v2). 1) Overview, 30 s: two datasets, 3,000 clips each. 2) Gaps, 1 min: original data, gap matrix, point to open × high viewpoint. 3) Gap detail, 1 min: open × high, cause, per-site counts, example frames. 4) Dataset comparison, 1 min 15 s: original vs new sites; merged shows open × high filled. Optional if time: tool reliability (30 s), clip browser (15 s). Backup video if the site fails.
