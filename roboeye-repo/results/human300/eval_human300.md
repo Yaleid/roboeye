@@ -65,30 +65,30 @@
 
 | scene_in_train   | system        | field            |   n |   acc | acc_CI                                 |   kappa |
 |:-----------------|:--------------|:-----------------|----:|------:|:---------------------------------------|--------:|
-| True             | 32B final     | lighting         | 120 | 0.95  | (np.float64(0.907), np.float64(0.984)) |   0.477 |
-| True             | 32B final     | table_appearance | 119 | 0.807 | (np.float64(0.712), np.float64(0.887)) |   0.67  |
-| True             | 32B final     | distractors      | 117 | 0.735 | (np.float64(0.645), np.float64(0.814)) |   0.596 |
-| True             | 32B final     | target_placement | 118 | 0.822 | (np.float64(0.743), np.float64(0.894)) |   0.349 |
-| True             | 4B final      | lighting         | 120 | 0.958 | (np.float64(0.907), np.float64(0.992)) |   0.525 |
-| True             | 4B final      | table_appearance | 120 | 0.9   | (np.float64(0.839), np.float64(0.954)) |   0.827 |
-| True             | 4B final      | distractors      | 118 | 0.5   | (np.float64(0.383), np.float64(0.616)) |   0.285 |
-| True             | 4B final      | target_placement | 119 | 0.849 | (np.float64(0.762), np.float64(0.92))  |   0.049 |
-| True             | 4B LoRA final | lighting         | 120 | 0.983 | (np.float64(0.958), np.float64(1.0))   |   0.848 |
-| True             | 4B LoRA final | table_appearance | 120 | 0.833 | (np.float64(0.745), np.float64(0.909)) |   0.717 |
-| True             | 4B LoRA final | distractors      | 118 | 0.669 | (np.float64(0.571), np.float64(0.77))  |   0.495 |
-| True             | 4B LoRA final | target_placement | 119 | 0.765 | (np.float64(0.678), np.float64(0.844)) |   0.242 |
-| False            | 32B final     | lighting         | 180 | 0.939 | (np.float64(0.901), np.float64(0.971)) |   0.59  |
-| False            | 32B final     | table_appearance | 180 | 0.789 | (np.float64(0.704), np.float64(0.86))  |   0.658 |
-| False            | 32B final     | distractors      | 177 | 0.655 | (np.float64(0.58), np.float64(0.733))  |   0.476 |
-| False            | 32B final     | target_placement | 180 | 0.806 | (np.float64(0.733), np.float64(0.868)) |   0.192 |
-| False            | 4B final      | lighting         | 180 | 0.928 | (np.float64(0.885), np.float64(0.963)) |   0.515 |
-| False            | 4B final      | table_appearance | 180 | 0.839 | (np.float64(0.773), np.float64(0.898)) |   0.739 |
-| False            | 4B final      | distractors      | 177 | 0.503 | (np.float64(0.421), np.float64(0.583)) |   0.291 |
-| False            | 4B final      | target_placement | 180 | 0.839 | (np.float64(0.768), np.float64(0.899)) |   0.171 |
-| False            | 4B LoRA final | lighting         | 180 | 0.933 | (np.float64(0.888), np.float64(0.968)) |   0.612 |
-| False            | 4B LoRA final | table_appearance | 180 | 0.811 | (np.float64(0.742), np.float64(0.875)) |   0.697 |
-| False            | 4B LoRA final | distractors      | 177 | 0.655 | (np.float64(0.577), np.float64(0.724)) |   0.471 |
-| False            | 4B LoRA final | target_placement | 180 | 0.744 | (np.float64(0.67), np.float64(0.812))  |   0.131 |
+| True             | 32B final     | lighting         | 256 | 0.949 | (np.float64(0.921), np.float64(0.973)) |   0.556 |
+| True             | 32B final     | table_appearance | 255 | 0.808 | (np.float64(0.742), np.float64(0.872)) |   0.677 |
+| True             | 32B final     | distractors      | 252 | 0.694 | (np.float64(0.635), np.float64(0.749)) |   0.536 |
+| True             | 32B final     | target_placement | 254 | 0.795 | (np.float64(0.738), np.float64(0.85))  |   0.236 |
+| True             | 4B final      | lighting         | 256 | 0.949 | (np.float64(0.918), np.float64(0.974)) |   0.556 |
+| True             | 4B final      | table_appearance | 256 | 0.879 | (np.float64(0.833), np.float64(0.923)) |   0.796 |
+| True             | 4B final      | distractors      | 253 | 0.49  | (np.float64(0.417), np.float64(0.565)) |   0.272 |
+| True             | 4B final      | target_placement | 255 | 0.835 | (np.float64(0.778), np.float64(0.89))  |   0.09  |
+| True             | 4B LoRA final | lighting         | 256 | 0.953 | (np.float64(0.924), np.float64(0.981)) |   0.66  |
+| True             | 4B LoRA final | table_appearance | 256 | 0.848 | (np.float64(0.792), np.float64(0.9))   |   0.745 |
+| True             | 4B LoRA final | distractors      | 253 | 0.664 | (np.float64(0.601), np.float64(0.725)) |   0.486 |
+| True             | 4B LoRA final | target_placement | 255 | 0.753 | (np.float64(0.694), np.float64(0.81))  |   0.198 |
+| False            | 32B final     | lighting         |  44 | 0.909 | (np.float64(0.806), np.float64(0.981)) |   0.554 |
+| False            | 32B final     | table_appearance |  44 | 0.727 | (np.float64(0.568), np.float64(0.867)) |   0.59  |
+| False            | 32B final     | distractors      |  42 | 0.643 | (np.float64(0.477), np.float64(0.795)) |   0.447 |
+| False            | 32B final     | target_placement |  44 | 0.909 | (np.float64(0.8), np.float64(0.98))    |   0.47  |
+| False            | 4B final      | lighting         |  44 | 0.886 | (np.float64(0.781), np.float64(0.976)) |   0.382 |
+| False            | 4B final      | table_appearance |  44 | 0.773 | (np.float64(0.632), np.float64(0.889)) |   0.656 |
+| False            | 4B final      | distractors      |  42 | 0.571 | (np.float64(0.385), np.float64(0.738)) |   0.394 |
+| False            | 4B final      | target_placement |  44 | 0.886 | (np.float64(0.795), np.float64(0.975)) |   0.341 |
+| False            | 4B LoRA final | lighting         |  44 | 0.955 | (np.float64(0.875), np.float64(1.0))   |   0.774 |
+| False            | 4B LoRA final | table_appearance |  44 | 0.659 | (np.float64(0.5), np.float64(0.807))   |   0.494 |
+| False            | 4B LoRA final | distractors      |  42 | 0.643 | (np.float64(0.475), np.float64(0.795)) |   0.445 |
+| False            | 4B LoRA final | target_placement |  44 | 0.75  | (np.float64(0.6), np.float64(0.895))   |   0.032 |
 
 ## 视角、远近：VLM 与元数据（全部 3250 个片段，场景 bootstrap）
 

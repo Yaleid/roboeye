@@ -9,4 +9,4 @@
 | `figC_gap_replication.png` | Site-caused gaps disappear at the 6 new sites; open x high viewpoint on new sites pending metadata | 5, 9 |
 | `figD_lora_vs_32b.png` | RQ(a): LoRA 4B matches 32B accuracy at ~1/7 GPU cost | 2, 3 |
 
-figC (open x high row) and figD (seed2 range) will be updated on 12/8.
+Updated 12/8: figC includes open x high on new sites (0.65, not a gap); figD shows both LoRA seeds (dots).

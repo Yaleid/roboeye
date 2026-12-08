@@ -507,7 +507,7 @@ new,table_appearance,0.25,lora_4b,False
 new,table_appearance,0.25,clip_raw,False
 new,table_appearance,0.25,clip_centered,False
 new,table_appearance,0.25,instruction,False
-new,table_appearance,0.25,lora_4b,False
+new,table_appearance,0.25,lora_4b,True
 new,table_appearance,0.25,clip_raw,False
 new,table_appearance,0.25,clip_centered,False
 new,table_appearance,0.25,instruction,False
@@ -587,7 +587,7 @@ new,table_appearance,0.4,lora_4b,True
 new,table_appearance,0.4,clip_raw,False
 new,table_appearance,0.4,clip_centered,False
 new,table_appearance,0.4,instruction,False
-new,table_appearance,0.4,lora_4b,False
+new,table_appearance,0.4,lora_4b,True
 new,table_appearance,0.4,clip_raw,False
 new,table_appearance,0.4,clip_centered,False
 new,table_appearance,0.4,instruction,True
@@ -602,7 +602,7 @@ new,table_appearance,0.4,instruction,False
 new,table_appearance,0.4,lora_4b,True
 new,table_appearance,0.4,clip_raw,False
 new,table_appearance,0.4,clip_centered,False
-new,table_appearance,0.4,instruction,True
+new,table_appearance,0.4,instruction,False
 new,table_appearance,0.4,lora_4b,True
 new,table_appearance,0.4,clip_raw,False
 new,table_appearance,0.4,clip_centered,False
@@ -774,7 +774,7 @@ new,distractors,0.4,instruction,False
 new,distractors,0.4,lora_4b,True
 new,distractors,0.4,clip_raw,True
 new,distractors,0.4,clip_centered,True
-new,distractors,0.4,instruction,False
+new,distractors,0.4,instruction,True
 new,distractors,0.4,lora_4b,False
 new,distractors,0.4,clip_raw,True
 new,distractors,0.4,clip_centered,True

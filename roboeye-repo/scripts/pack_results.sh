@@ -27,6 +27,7 @@ copy results/analysis/** results/cosmos/*.csv results/cosmos/*.md results/cosmos
 copy results/lora/*.csv results/lora/**/logging.jsonl results/lora/**/images/*.png
 copy results/verify/*.csv results/variants/**/*eval*.csv results/variants/*.csv results/labels/v1/summary.jsonl
 copy results/dark100/*.csv
+copy results/errors/*.md results/errors/*.csv results/errors/*.jpg
 # 2. 小的数据表 (清单、任务表、客观指标), 不含帧和标注明细
 copy data/manifest*.parquet data/task_table.parquet data/task_family*.parquet data/objective_v2.parquet \
      data/human300_ids.parquet data/dev_ids.parquet data/cosmos_droid_map.parquet data/ids_cosmos_new.parquet

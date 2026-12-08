@@ -56,7 +56,7 @@ distractors      0.25 clip_centered  0.15     0.10  20.0     20.0
                       vlm_4b          NaN     0.20   NaN     20.0
                  0.40 clip_centered  0.30     0.10  20.0     20.0
                       clip_raw       0.25     0.10  20.0     20.0
-                      instruction    0.15     0.10  20.0     20.0
+                      instruction    0.20     0.10  20.0     20.0
                       lora_4b        0.45     0.65  20.0     20.0
                       vlm_4b          NaN     0.35   NaN     20.0
 lighting         0.25 clip_centered  0.00     0.00   7.0      3.0
@@ -72,12 +72,12 @@ lighting         0.25 clip_centered  0.00     0.00   7.0      3.0
 table_appearance 0.25 clip_centered  0.00     0.05  20.0     19.0
                       clip_raw       0.00     0.00  20.0     19.0
                       instruction    0.00     0.00  20.0     19.0
-                      lora_4b        0.60     0.79  20.0     19.0
+                      lora_4b        0.65     0.79  20.0     19.0
                       vlm_4b          NaN     0.63   NaN     19.0
                  0.40 clip_centered  0.00     0.11  20.0     19.0
                       clip_raw       0.00     0.00  20.0     19.0
-                      instruction    0.15     0.05  20.0     19.0
-                      lora_4b        0.85     0.84  20.0     19.0
+                      instruction    0.10     0.05  20.0     19.0
+                      lora_4b        0.90     0.84  20.0     19.0
                       vlm_4b          NaN     0.79   NaN     19.0
 
 ## 5. 原数据的内容类缺口, 在新地点上的情况 (32B 标签)

@@ -10,7 +10,8 @@
   human300.parquet     人工标注
   agreement_new.csv    新地点上各工具与 32B 的一致率 (有才导出)
   umap.parquet         CLIP 的 UMAP 坐标和簇 (有才导出)
-  thumbs/<6 位编号>/0-3.jpg   缩略图, 256 像素宽 (已存在的不重做)
+  thumbs/<6 位编号>/0-3.webp  缩略图, 默认 480 像素宽 (已存在的不重做, --rethumb 强制重做)
+  datasets.json        各数据集在网站上显示的名称和说明
 用法: python scripts/make_demo_data.py [--no-thumbs]
 然后: tar -czf share/demo_data.tar.gz -C demo data   (下载到自己电脑, 解压到网站目录的 demo/data/)"""
 import argparse
@@ -28,6 +29,8 @@ from cond_sources import load_sources  # noqa: E402
 RE = os.environ["RE"]
 ap = argparse.ArgumentParser()
 ap.add_argument("--no-thumbs", action="store_true")
+ap.add_argument("--thumb-size", type=int, default=480, help="缩略图宽度 (像素); 原帧是 640")
+ap.add_argument("--rethumb", action="store_true", help="重新生成全部缩略图 (改了尺寸时用)")
 args = ap.parse_args()
 OUT = f"{RE}/demo/data"
 os.makedirs(OUT, exist_ok=True)
@@ -171,6 +174,14 @@ H = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f"{RE}/results/human300/
               ignore_index=True).drop_duplicates("episode_index", keep="last")
 H[["episode_index", "lighting", "table_appearance", "distractors"]].to_parquet(f"{OUT}/human300.parquet", index=False)
 
+# ---------- 数据集名称 (网站上显示) ----------
+REG = {"original": ("DROID · 6 个地点（A 批）", "403 Fairmont、Autolab、BAIR、Gates、KAIST、TRI；3000 个有任务的片段"),
+       "new": ("DROID · 另 6 个地点（B 批）",
+               "394 Franklin、416 W Dana St、640 Palo Alto Ave、780 Shary Ave、Penn Levine 457、RAIL；3000 个片段（来自 Cosmos3-DROID）")}
+import json  # noqa: E402
+json.dump([{"id": b, "name": REG.get(b, (b, ""))[0], "desc": REG.get(b, (b, ""))[1]} for b in clips["batch"].unique()],
+          open(f"{OUT}/datasets.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
 # ---------- optional ----------
 p = f"{RE}/results/cosmos/1_agreement.csv"
 if os.path.exists(p):
@@ -189,15 +200,17 @@ if not args.no_thumbs:
     n_new = 0
     for e in clips["episode_index"].astype(int):
         d = f"{OUT}/thumbs/{e:06d}"
-        if os.path.exists(f"{d}/3.jpg"):
+        if os.path.exists(f"{d}/3.webp") and not args.rethumb:
             continue
         os.makedirs(d, exist_ok=True)
         for k in range(4):
             src = f"{RE}/data/frames/{e:06d}/{k}.jpg"
             if os.path.exists(src):
                 im = Image.open(src).convert("RGB")
-                im.thumbnail((256, 256))
-                im.save(f"{d}/{k}.jpg", quality=80)
+                im.thumbnail((args.thumb_size, args.thumb_size))
+                im.save(f"{d}/{k}.webp", quality=82, method=4)  # webp: 同样清晰度, 体积约为 jpg 的一半
+                if os.path.exists(f"{d}/{k}.jpg"):
+                    os.remove(f"{d}/{k}.jpg")
         n_new += 1
     print(f"缩略图: 新做 {n_new} 个片段")
 os.system(f"du -sh {OUT} {OUT}/thumbs 2>/dev/null")

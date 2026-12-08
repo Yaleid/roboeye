@@ -49,6 +49,14 @@ def load_sources(RE, lora="Qwen3-VL-4B-lora-v1", ids=None, suffix=""):
         T["objective__reach"] = pd.cut(o["reach_dist"], [-np.inf, 0.45, 0.72, np.inf],
                                        labels=["near", "middle", "far"]).astype(object)
         T.loc[o["reach_dist"].isna().to_numpy(), "objective__reach"] = None
+    elif os.path.exists(f"{RE}/data/objective{suffix}.parquet"):  # 新数据: 只有视角、远近 (objective_cosmos.py)
+        o = pd.read_parquet(f"{RE}/data/objective{suffix}.parquet").set_index("episode_index").reindex(T.index)
+        T["objective__elevation"] = pd.cut(o["pitch_xyz"], [-np.inf, 10, 40, np.inf],
+                                           labels=["low", "typical", "high"]).astype(object)
+        T["objective__reach"] = pd.cut(o["reach_dist"], [-np.inf, 0.45, 0.72, np.inf],
+                                       labels=["near", "middle", "far"]).astype(object)
+        T.loc[o["reach_dist"].isna().to_numpy(), "objective__reach"] = None
+        T.loc[o["pitch_xyz"].isna().to_numpy(), "objective__elevation"] = None
     for tag, main_n, l2_n in [("vlm_32b", "Qwen3-VL-32B-Instruct-FP8", "Qwen3-VL-32B-Instruct-FP8"),
                               ("vlm_4b", "Qwen3-VL-4B-Instruct", "Qwen3-VL-4B-Instruct"),
                               ("lora_4b", lora, lora)]:
