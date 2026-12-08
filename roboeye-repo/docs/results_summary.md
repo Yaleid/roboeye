@@ -1,7 +1,7 @@
-# RoboEye 结果总览（截至 2026-12-07 晚，给做 slides 用）
+# RoboEye 结果总览（截至 2026-12-07 22:00，给做 slides 用）
 
 > 每一节：要回答的问题 → 怎么做 → 关键数字 → 结论 → 对应文件 / 图。
-> 路径都相对于 `roboeye-repo/`。标注 🌙 的是 12/7 晚还在跑、之后补上的。
+> 路径都相对于 `roboeye-repo/`。12/7 晚的新结果（CLIP 换提示词、CLIP 聚类、新地点重复验证）已补入第 4、7、10 节。
 > `results/analysis/*prelim*` 是 12/6 的初步版本（任务按指令第一个词分），**已被正式版取代**，slides 不要用。
 
 ## 0. 项目一句话和数据规模
@@ -55,8 +55,10 @@
 - **光照**：CLIP 能排序（AUC 0.92，区间 0.87–0.97），但在和 VLM **同样的误报率**下抓到的暗片段更少：32B 48% vs CLIP 28%；LoRA 68% vs CLIP 44%；4B 44% vs 44%（CLIP 的阈值直接在这 300 个上选，是它的上限）→ **光照上 VLM ≥ CLIP**。
 - **VLM + CLIP 混合**（光照，按场景两半交叉验证 × 50 次，kappa）：只用 VLM 0.573（32B）/ 0.700（LoRA）；“VLM 或 CLIP” 0.535 / 0.650（没用）；“CLIP 先挑 20%、只让 VLM 判这部分” 0.571 / 0.640 → **准确率几乎不降，光照这一步省掉 80% 的 VLM 调用**（资源效率的小亮点；只有 25 个暗片段，属初步证据）。
 - CLIP 用来“数格子”不行：centered 把 48% 的片段判成太暗（32B 是 5%）。
-- 🌙 换成 CLIP 原论文风格的提示词再比一次（排除“提示词写得不好”）；🌙 CLIP 聚类和 UMAP（预期：簇主要对应采集地点，不对应条件）。
-- 文件：`results/clip/eval_clip.md`、`results/extra/1_light_same_fpr.csv`、`results/extra/2_light_hybrid.csv`、`results/extra/extra_checks.md`
+- **换提示词**（CLIP 原论文风格：短类别名 × 6 个通用模板）：桌面 kappa 0.08 / 0.20，杂物 −0.01 / 0.14（raw / centered），仍接近瞎猜；光照更差（AUC 0.83）→ **CLIP 输不是因为提示词写得不好**。
+- 意外发现：新提示词下，CLIP（“从上往下看的桌子” − “从侧面看的桌子”）与相机俯仰角的相关 **0.37**（区间 0.29–0.44），原提示词只有 0.05，VLM 0.07；远近仍为 0 → CLIP 对视角有中等程度的感知，但**对写法非常敏感**；元数据是精确的，仍是首选。
+- **聚类**（Lingwei 的 clip_clusters.py；簇数按轮廓系数在 5/10/15/20 中选，k = 20）：簇和采集地点的对应程度 AMI **0.46**，和桌面 0.14–0.16、杂物 0.11–0.12、光照 0.04–0.06、任务 0.07 → **CLIP 主要按“在哪里拍的”分组**，很多簇几乎只来自一个地点（如 0 号簇全是 TRI、12 号全是 KAIST）。所以聚类本身找不到条件层面的缺口。
+- 文件：`results/clip/eval_clip.md`、`results/clip/eval_clip_alt.txt`（换提示词）、`results/clip/clusters.md`（聚类）、`results/extra/1_light_same_fpr.csv`、`results/extra/2_light_hybrid.csv`、`results/extra/extra_checks.md`
 
 ## 5. 正式缺口矩阵
 
@@ -99,8 +101,8 @@
 
 | 条件类型 | 结论 | 证据 |
 |---|---|---|
-| 内容（桌面、杂物） | VLM 明显好于 CLIP；LoRA 接近 32B | human300 + 删除实验 + 反向参照；不随阈值变 |
-| 几何（视角、远近） | 图像方法都不行 → 用元数据 | 相关 ≈ 0；问法一换答案就翻转；删除实验全 0 |
+| 内容（桌面、杂物） | VLM 明显好于 CLIP；LoRA 接近 32B（换到新地点也成立） | human300 + 删除实验 + 反向参照 + 新地点重复；不随阈值变、不随提示词变 |
+| 几何（视角、远近） | VLM 不行；CLIP 换说法能部分感知视角（0.37）但不稳定；远近都不行 → 用元数据 | 相关 ≈ 0（VLM）；问法一换答案就翻转；删除实验全 0 |
 | 光照 | VLM ≥ CLIP；混合可省 80% 光照调用 | 同误报比较 + 交叉验证；只有 25 个暗片段 |
 
 ## 8. 局限（如实写）
@@ -112,10 +114,24 @@
 - 放置方式的选项不适合开门、开抽屉类任务，需要重新定义并由两人重标（12/9 之后）。
 - 原数据源（`XinxuanLuM/droid_360p`）已下线；帧已存档，新数据改用 `nvidia/Cosmos3-DROID`（同分辨率 640×360，49,440 个 episode 可与 DROID 一一对应；40 个重叠片段的画面每像素平均只差 2.2/255）。
 
-## 9. 🌙 今晚还在跑（结果出来后补到这里）
+## 9. 新地点上的重复验证（Cosmos，6 个新地点，3000 个片段）
 
-- 新 6 个地点（394 Franklin、416 W Dana St、640 Palo Alto Ave、780 Shary Ave、Penn Levine 457、RAIL）各 500 个片段：32B、LoRA、CLIP 标注 → LoRA 与 32B 的一致率是否保持、CLIP 是否同样差、原来的缺口在新地点是否也存在。
-- CLIP 换提示词；CLIP 聚类 / UMAP；光照补标 100 个（可选）。
+**做法**：原数据源 `XinxuanLuM/droid_360p` 下线，改用 `nvidia/Cosmos3-DROID`（同分辨率 640×360）；用“3 条指令 + 长度”对应回 DROID 总表得到地点（49,440 个一一对应），从 6 个新地点（394 Franklin、416 W Dana St、640 Palo Alto Ave、780 Shary Ave、Penn Levine 457、RAIL）各取 500 个。40 个与原数据重叠的片段：画面每像素平均只差 2.2/255。32B、LoRA、CLIP 各标一遍。**LoRA 训练时只见过原 6 个地点**，所以这也是“换地点”的检验。新地点没有元数据，只比光照、桌面、杂物。
+
+| 与 32B 的一致程度（kappa） | 原地点 | 新地点 |
+|---|---|---|
+| LoRA 桌面外观 | 0.89 | 0.79 |
+| LoRA 杂物 | 0.64 | 0.58 |
+| LoRA 光照 | 0.78 | 0.67 |
+| CLIP（centered）桌面 / 杂物 / 光照 | 0.13 / 0.14 / 0.09 | −0.02 / 0.12 / 0.13 |
+
+- LoRA 换到新地点略降（约 0.06–0.10），仍和 32B 高度一致；CLIP 在新地点同样接近 0。
+- 删除实验（参照 32B）：桌面 LoRA 60% / 85%（阈值 0.25 / 0.4），CLIP 0%；杂物 LoRA 20% / 45%，CLIP 15% / 30%（杂物在两批数据上都是证据较弱的一项）。
+- **“地点造成”的缺口在新地点上消失了**：关 × 有花纹桌面 原 4 / 23.2 → 新 19 / 23.4（0.81）；按 × 有花纹桌面 原 5 / 28.5 → 新 16 / 19.9（0.80）。印证了地点分析和“去别的地点补采”的建议。挂 × 杂物多 新地点 23 / 15.9（不缺）；叠 × 杂物少 新地点期望只有 2.4，判断不了。
+- 新地点上 32B 找到的内容类缺口为 0 个：新地点的条件分布更均匀（更多素色深桌面 27% vs 20%，有花纹 25% vs 35%，杂物少 19% vs 28%，太暗 7.2% vs 4.8%）→ 不同地点的数据合起来能减少缺口。
+- 最可靠的真缺口“开 × 高视角”是几何条件，新地点没有元数据，**还无法检验**（后续可从 lerobot/droid_1.0.1 的表格数据补元数据）。
+- 口径差别：新地点的任务大类只用指令第一个词（集群没有 spaCy），原地点 82% 用 Lingwei 的解析。
+- 文件：`results/cosmos/replicate.md`、`results/cosmos/1_agreement.csv`、`results/cosmos/3_gaps.csv`、`results/cosmos/4_removal.csv`、`data/manifest_cosmos.parquet`、`data/task_family_cosmos.parquet`
 
 ## 10. slides 图表清单
 
@@ -127,6 +143,7 @@
 | 地点造成的缺口案例 | `results/extra/gap_table_appearance_textured_or_patterned_press.jpg` |
 | LoRA 训练曲线 | `results/lora/v1/v0-20261206-025533/images/train_loss.png`、`eval_loss.png` |
 | 数据样例 | `data/frames_preview.jpg`（原数据）、`data/frames_preview_cosmos.jpg`（新数据） |
+| 网站截图 | 运行 `11_demo/app.py` 后截图（缺口矩阵、缺口详情、覆盖地图） |
 | 表格（需要自己画成图） | 第 2、4、5、6 节的表；原始数字在对应 csv 里 |
 
 ## 11. 代码
@@ -142,3 +159,6 @@
 | LoRA | `make_lora_data.py`、`lora_train.sh`、`merge_lora.sh`、`student_chain.sbatch`、`eval_student.py` |
 | CLIP 评估 | `clip_run.sbatch`、`eval_clip.py` |
 | 任务大类 / 缺口 / 删除实验 | `make_task_family.py`、`gap_matrix.py`、`removal_exp_v2.py`、`extra_checks.py`（共用 `cond_sources.py`） |
+| CLIP 补充 | `clip_prompts_alt.py`（换提示词）、`clip_cluster_select.py`（聚类） |
+| 新地点 | `make_task_family_cosmos.py`、`clip_cosmos.sbatch`、`replicate_cosmos.py` |
+| 网站 | `make_demo_data.py` → `11_demo/app.py` |
