@@ -76,3 +76,12 @@ def test_sample_inputs_match_the_library(bundle):
         got = {(r.task, r.condition, r.level, r.category) for r in G.itertuples()}
         want = {(g["task"], g["condition"], g["level"], g["verdict"]) for g in c["expected_gap_cards"]}
         assert got == want, c["description"]
+
+
+def test_make_figures_writes_four_pngs(tmp_path):
+    import make_figures
+    make_figures.main(["--out", str(tmp_path)])
+    names = sorted(p.name for p in tmp_path.glob("*.png"))
+    assert names == ["figA_accuracy_human300.png", "figB_removal_experiment.png",
+                     "figC_gap_replication.png", "figD_lora_vs_32b.png"]
+    assert all((tmp_path / n).stat().st_size > 20_000 for n in names)
