@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[conference,onecolumn,11pt]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
@@ -19,7 +19,7 @@
 \title{RoboEye: Finding the Conditions a Robot Dataset Never Recorded}
 
 \author{\IEEEauthorblockN{Yifei Ma (ym3633) \quad Lingwei Li (ll6083)}
-\IEEEauthorblockA{CSCI-GA 3033-091, New York University, Fall 2026\\
+\IEEEauthorblockA{CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, New York University, Fall 2026\\
 Code: \url{https://github.com/Yaleid/roboeye}}}
 
 \maketitle
@@ -57,7 +57,7 @@ X-Embodiment~\cite{oxe2024} are growing quickly in hours, tasks and sites. Yet
 instruction such as ``open the drawer'', which states what the robot did but
 not the conditions it did it under. In our DROID subset there are over a hundred
 ``open'' clips and hundreds of high-viewpoint clips, but only \textbf{one} clip
-that is both, where 11.5 would be expected if the two were independent. A
+that is both, where 11.4 would be expected if the two were independent. A
 policy trained on this data has barely seen that combination, and a team
 deciding what to collect next cannot find it by reading instructions or
 browsing clips one by one.
@@ -85,7 +85,8 @@ at a lower cost?
 \item A three-step pipeline (label $\rightarrow$ count $\rightarrow$ explain)
 that turns per-clip condition labels into a ranked list of
 task\,$\times$\,condition gaps, each traced to evidence and to a cause
-(true gap, site-caused, or implied by the task).
+(not explained by site, site-caused, implied by the task, or not enough
+evidence) with a recommended action.
 \item A per-condition-type tool choice backed by experiments: VLMs for content
 (table, clutter), a separate VLM call for lighting, and metadata for geometry
 (viewpoint, reach).
@@ -177,9 +178,9 @@ hundreds of video hours.
 \label{tab:rw}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}p{1.75cm}p{1.1cm}p{1.1cm}p{0.95cm}p{1.65cm}@{}}
+\begin{tabular}{@{}p{4.2cm}p{2.2cm}p{2.2cm}p{1.6cm}p{4cm}@{}}
 \toprule
-Approach & Cond.? & Cell counts? & Policy? & Main limitation \\
+Approach & Visual conditions? & Counts per cell? & Needs policy? & Main limitation \\
 \midrule
 Instruction stats~\cite{oxe2024} & no & task only & no & no visual conditions \\
 CLIP map / clusters~\cite{voxel51oxe} & implicit & no & no & axes may reflect site \\
@@ -204,7 +205,7 @@ raw accuracy.
 % =====================================================================
 \section{Method}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}[
   box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=3.1cm, font=\footnotesize},
@@ -225,7 +226,7 @@ raw accuracy.
 \caption{RoboEye pipeline. Each condition type uses the tool that our
 experiments found reliable for it (Sec.~\ref{sec:labelers}).}
 \label{fig:pipeline}
-\end{figure*}
+\end{figure}
 
 Fig.~\ref{fig:pipeline} summarises the pipeline. A \emph{gap} is a missing
 combination, so every clip needs both a task and a condition label.
@@ -244,7 +245,7 @@ because it occurred in 0 of 45 manually inspected clips.
 \caption{Condition fields and their sources.}
 \label{tab:fields}
 \footnotesize
-\begin{tabular}{@{}p{1.45cm}p{1.6cm}p{4.3cm}@{}}
+\begin{tabular}{@{}p{2.6cm}p{2.6cm}p{9cm}@{}}
 \toprule
 Field & Source & Levels / rule \\
 \midrule
@@ -260,12 +261,17 @@ Reach & metadata & horizontal gripper--base distance at first grasp: near $<0.45
 \subsection{Labelers}
 \label{sec:labelers}
 \textbf{VLMs.} We use Qwen3-VL~\cite{qwen3vl} at 32B (FP8, two A100s), 8B and
-4B. Each clip is represented by four frames of the exterior camera at 5, 35, 65
-and 95\% of its length. The prompt contains the same level definitions as the
-human labeling page, and the model is not shown the instruction. Lighting is
-asked in a separate call in which the model first describes what it sees and
-then judges; this caught far more dark clips than the joint prompt. Prompts
-were tuned only on a 400-clip development set.
+4B, served with vLLM. For content, each clip is represented by four frames of
+the exterior camera at 5, 35, 65 and 95\% of its length; the prompt contains
+the same level definitions as the human labeling page, and the model is not
+shown the instruction. Lighting is asked in a separate call on the first frame,
+in which the model first writes a short observation and then judges; this
+caught far more dark clips than the joint prompt. Outputs are decoded with a
+JSON schema (structured output) at temperature 0, and invalid or
+\texttt{unclear} answers are treated as missing rather than guessed. Prompts
+were tuned only on a 400-clip development set and frozen before the human
+labels were collected; the full prompts are in the appendix and the
+repository (\url{docs/prompts.md}).
 
 \textbf{Distilled 4B (LoRA).} For RQ(a) we fine-tune Qwen3-VL-4B with LoRA
 (rank 16, 33M trainable parameters, 0.74\%) on 32B labels for about 2,900
@@ -364,13 +370,21 @@ at least 30 clips and cover 2,931 clips.
 For task $t$ and condition level $c$, the expected count is
 $E_{t,c} = n_t \cdot p_c$, where $n_t$ is the number of clips of task $t$ and
 $p_c$ the overall share of level $c$. A cell is a \emph{candidate gap} if
-$E_{t,c}\ge 5$ and $O_{t,c}/E_{t,c} < 0.25$. We test the 167 cells with
-$E\ge5$ and apply Benjamini--Hochberg correction~\cite{benjamini1995fdr}.
-To explain a gap, we recompute the expected count stratified by collection
-site, $E^{\text{site}}_{t,c} = \sum_s n_{t,s}\,p_{c|s}$. If the ratio stays low,
-the gap is not explained by which sites recorded the task (\emph{true gap}); if
-it rises toward 1, it is \emph{site-caused}; gaps that follow from the task
-itself (e.g.\ stacking needs several objects) are marked \emph{task-implied}.
+$E_{t,c}\ge 5$ and $O_{t,c}/E_{t,c} < 0.25$. Significance is a one-sided
+binomial test, $P(X\le O_{t,c})$ with $X\sim\mathrm{Bin}(n_t,p_c)$, over the 167
+cells with $E\ge5$, followed by Benjamini--Hochberg
+correction~\cite{benjamini1995fdr}. To explain a gap, we recompute the expected
+count stratified by collection site,
+$E^{\text{site}}_{t,c} = \sum_s n_{t,s}\,p_{c|s}$. Each candidate then receives
+one of four verdicts, applied in order: \emph{implied by task} if listed in a
+hand-written table (e.g.\ stacking needs several objects, so ``few clutter'' is
+naturally rare); \emph{not enough evidence} if $q\ge0.05$; \emph{site-caused}
+if $O/E^{\text{site}}\ge0.25$, i.e.\ the sites that recorded the task simply lack
+the condition (action: collect at a site where it is common); otherwise
+\emph{not explained by site}, i.e.\ every site lacks it (action: collect it on
+purpose). The rule and its parameters were fixed before looking at gap results
+and are stored in a configuration file that the tests check against the
+library defaults.
 The independence model behind $E_{t,c}$ is deliberately simple: a low ratio
 means ``fewer than if condition and task were unrelated'', not ``fewer than
 a policy needs''. This step responds directly to our TA's feedback
@@ -385,10 +399,9 @@ KAIST, Gates, BAIR, Autolab, 403 Fairmont), plus 250 failure clips without
 instructions (excluded from the gap matrix). This gives 15.1 hours of video and
 432 distinct scenes (site + camera position). Equal sampling per site means
 gap statistics hold for this sample, not for DROID's natural distribution.
-We use only publicly released data; clips show lab interiors and occasionally
+All data derive from DROID, released under CC BY 4.0; we use only publicly released data; clips show lab interiors and occasionally
 people, so we redistribute no new frames beyond examples from the public
 dataset and collect no personal data.
-% VERIFY: state DROID's license here.
 
 \textbf{Data separation.} Three disjoint clip sets drive decisions: the
 development set (prompt and frame choices), the LoRA training set (32B
@@ -442,7 +455,7 @@ Placement & .26 & .13 & .18 & .18 & .15 \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figA_accuracy_human300.png}
+\includegraphics[width=0.8\linewidth]{figA_accuracy_human300.png}
 \caption{Left: agreement with human labels on content fields; CLIP is near
 chance. Right: too-dark clips caught by each VLM versus CLIP at the VLM's
 false-alarm rate (CLIP threshold tuned on the test set, i.e.\ its best case).}
@@ -501,7 +514,7 @@ from the human label, suggesting some human labels are themselves debatable.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{errors_distractors.jpg}
+\includegraphics[width=0.75\linewidth]{errors_distractors.jpg}
 \caption{Clips where the 32B clutter label disagrees with the human label;
 most are one level off.}
 \label{fig:err}
@@ -511,7 +524,7 @@ most are one level off.}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figD_lora_vs_32b.png}
+\includegraphics[width=0.75\linewidth]{figD_lora_vs_32b.png}
 \caption{LoRA 4B versus 32B teacher: accuracy against human300 (both seeds
 shown as dots) and GPU cost per hour of video.}
 \label{fig:lora}
@@ -537,15 +550,15 @@ calls; with 25 dark clips this is preliminary.
 
 \subsection{Gap matrix on the original sites}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{heatmap_vlm_32b.png}
+\includegraphics[width=\linewidth]{heatmap_vlm_32b.png}
 \caption{Task $\times$ condition matrix (12 task families with $\ge$30 clips).
 Colour is observed/expected; numbers are clip counts; bold white marks
 candidate gaps. Lighting, table and clutter from 32B, viewpoint and reach from
 metadata.}
 \label{fig:heatmap}
-\end{figure*}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -558,13 +571,13 @@ O/E with site-stratified expectation.}
 \toprule
 Gap & O / E & $q$ & Site & Cause \\
 \midrule
-open $\times$ high view & 1 / 11.5 & .002 & .07 & true gap \\
-stack $\times$ few clutter & 1 / 9.8 & .003 & .11 & task-implied \\
-press $\times$ textured & 5 / 28.5 & $<$.001 & .25 & site-caused \\
+open $\times$ high view & 1 / 11.4 & .002 & .07 & not explained by site \\
+stack $\times$ few clutter & 1 / 9.8 & .003 & .11 & implied by task \\
+press $\times$ textured & 5 / 28.4 & $<$.001 & .25 & site-caused \\
 close $\times$ textured & 4 / 23.2 & $<$.001 & .42 & site-caused \\
-turn $\times$ high view & 3 / 13.0 & .010 & .29 & mostly site \\
-hang $\times$ many clutter & 1 / 5.9 & .061 & .31 & weak evidence \\
-press $\times$ far reach & 2 / 8.4 & .061 & .22 & weak evidence \\
+turn $\times$ high view & 3 / 12.9 & .010 & .29 & site-caused \\
+hang $\times$ many clutter & 1 / 5.9 & .061 & .31 & not enough evidence \\
+press $\times$ far reach & 2 / 8.4 & .061 & .21 & not enough evidence \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -577,14 +590,17 @@ site-caused: table appearance is largely determined by site (TRI 93\% plain
 light, BAIR 82\% textured), and the sites that record pressing have plain
 tables. Site-caused gaps are still gaps for a user of the data, but the cause
 tells them how to fill it, e.g.\ by collecting ``press'' at a textured-table
-site such as BAIR. No lighting gap can be tested: 32B labels only 145 clips
+site such as BAIR. ``Turn $\times$ high viewpoint'' is also site-caused: KAIST
+contributes 67 of the 121 ``turn'' clips and rarely films from above. In total
+the seven candidates split into one gap not explained by site, three
+site-caused, one implied by the task and two without enough evidence. No lighting gap can be tested: 32B labels only 145 clips
 (5\%) as dark, 89\% from one site, so every task except pick-place has an
 expected count below 5.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{gap_elevation_high_open.jpg}
-\caption{The true gap ``open $\times$ high viewpoint''. Top: the only
+\includegraphics[width=0.75\linewidth]{gap_elevation_high_open.jpg}
+\caption{The gap not explained by site, ``open $\times$ high viewpoint''. Top: the only
 high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
 \label{fig:case}
 \end{figure}
@@ -593,7 +609,7 @@ high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figB_removal_experiment.png}
+\includegraphics[width=0.75\linewidth]{figB_removal_experiment.png}
 \caption{Removal experiment: share of artificially deleted cells each method
 recovers, across detection thresholds.}
 \label{fig:removal}
@@ -621,7 +637,7 @@ four content gaps and CLIP labels three, with \textbf{no overlap}.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figC_gap_replication.png}
+\includegraphics[width=0.75\linewidth]{figC_gap_replication.png}
 \caption{Observed/expected for the original gaps at the original sites
 (hollow) and at six new sites (filled).}
 \label{fig:repl}
@@ -635,25 +651,63 @@ experiment on new sites, LoRA recovers 60\% / 85\% of table cells (threshold
 
 None of the seven original gaps persists (Fig.~\ref{fig:repl}). The
 site-caused gaps disappear as predicted: press $\times$ textured goes from 0.18
-to 0.80 and close $\times$ textured to 0.81. Even the true gap ``open $\times$
+to 0.80 and close $\times$ textured to 0.81. Even ``open $\times$
 high'' is 0.65 ($q=0.69$) at the new sites; stack $\times$ few clutter cannot
 be tested ($E=2.4$). The new sites have a more balanced condition distribution
 and only one weak candidate gap of their own (fold $\times$ high viewpoint,
 0/5.1, $q=0.067$). Gaps are therefore properties of \emph{a collection}: a
-``true gap'' means one not explained by site composition within this data,
-and RoboEye tells which kind of data would fill it.
+gap ``not explained by site'' is one that site composition cannot explain within this data,
+and RoboEye tells which kind of data would fill it. Merging the two batches
+fills all seven original gaps; the merged data has six thin cells, all at a
+high camera viewpoint (other, pour, press, pull, push, use), which is the
+natural next collection target.
 
-\subsection{Interactive explorer}
-We built a Streamlit explorer for teams deciding what to collect next. It shows
-an overview of task and condition distributions, the gap list and matrix
-(switchable between labelers, making the VLM/CLIP disagreement visible), a gap
-detail page with cause, per-site counts and example frames, a dataset
-comparison page (original vs.\ new sites: 7 vs.\ 1 gaps, none shared; merging
-fills all 7 and exposes a few new high-viewpoint weak spots), a
-tool-reliability page and a clip browser linking every number to clips and
-human labels. The explorer is an implemented feature that we demonstrated but
-did not evaluate with users; we therefore make no claim about time saved.
-\todo{add one screenshot of the gap-detail page}
+\subsection{Interactive explorer and implementation}
+We built a bilingual (English/Chinese) Streamlit explorer for teams deciding
+what to collect next, with six tabs: (1) an overview of task and condition
+distributions; (2) the gap cards and full matrix (Fig.~\ref{fig:demo_gaps}),
+where switching the labeler from VLM to CLIP visibly changes the gap list and
+each matrix shows the labeler's $\kappa$ against human labels; (3) a gap detail
+page with observed/expected counts, $q$, the site-adjusted ratio, the verdict,
+the recommended action, per-site charts and the clips in the cell next to
+random clips of the same task (Fig.~\ref{fig:demo_detail}); (4) a dataset
+comparison that shows, before any collection, which gaps another dataset would
+fill (original vs.\ new sites: 7 vs.\ 1 gaps, none shared, all 7 filled after
+merging); (5) tool reliability and cost; and (6) a clip browser that links
+every number to clips and human labels.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{demo_gaps.jpg}
+\caption{Explorer, gaps tab on the original sites (VLM 32B labels). Each card
+gives observed vs.\ expected clips and the verdict. Tasks with fewer than 30
+clips are hidden by the slider, so ``hang $\times$ many clutter'' is not shown.}
+\label{fig:demo_gaps}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{demo_gap_detail.jpg}
+\caption{Explorer, gap detail for ``open $\times$ high viewpoint'': statistics,
+verdict, explanation, recommended action, where ``open'' clips come from, the
+share of high viewpoint per site, and the only clip in the cell.}
+\label{fig:demo_detail}
+\end{figure}
+
+\textbf{Implementation.} The GPU stages (labeling, LoRA, CLIP) run once on a
+Slurm cluster and write one table with a row per clip and a column per
+labeler $\times$ condition. Everything downstream is CPU-only and
+deterministic: a shared Python package (\texttt{src/roboeye}) holds the
+condition schema, data validation, the gap rule and the agreement metrics, and
+is used by the explorer, a reproduction script and the tests. The reproduction
+script regenerates the reported gap results from the shipped label tables in
+minutes on a laptop, and 54 unit, integration and smoke tests check the gap
+rule, input validation (malformed inputs produce explicit error messages), the
+agreement of the library with the cluster outputs and reported numbers, and
+that every explorer tab renders in both languages. The explorer reads
+precomputed labels and recomputes gaps live, so it runs offline without a GPU.
+It is an implemented and demonstrated feature that we did not evaluate with
+users; we therefore make no claim about time saved.
 
 % =====================================================================
 \section{Discussion}
@@ -686,20 +740,64 @@ carries site-stratified evidence and example clips.
 
 \subsection{Addressing TA feedback}
 \label{sec:ta}
-\todo{insert the TA's recorded feedback verbatim and check each row.}
+In the proposal discussion (October 2026) the TA judged the idea good and
+asked that, once the system catches a gap, it should also analyse the cause:
+\emph{why} the gap exists and \emph{what} caught it. Anomaly detection by itself
+was not required. Table~\ref{tab:ta} lists our response. The causal analysis
+uses collection metadata (site, collector) only, and we report the
+site/collector confound as a limitation rather than claim more than the data
+supports.
+
 \begin{table}[h]
 \centering
-\caption{TA feedback from the proposal discussion and our response.}
+\caption{TA feedback from the proposal discussion and how we addressed it.}
 \label{tab:ta}
 \footnotesize
-\begin{tabular}{@{}p{3.1cm}p{4.9cm}@{}}
+\begin{tabular}{@{}p{3.0cm}p{11.5cm}@{}}
 \toprule
-Feedback & How we addressed it \\
+Request & What RoboEye does \\
 \midrule
-Trace each gap to evidence and to collection metadata & Site-stratified
-expected counts, cause categories (Table~\ref{tab:gaps}), example clips
-(Fig.~\ref{fig:case}) and a gap-detail page in the explorer \\
-\todo{other item} & \\
+What caught the gap & Every gap names its condition and level and the labeler
+that produced the labels (VLM 32B, LoRA 4B, CLIP or metadata), with that
+labeler's $\kappa$ against human labels; switching labelers shows how the gap
+list depends on the tool (Sec.~\ref{sec:results}, Fig.~\ref{fig:demo_gaps}). \\
+Evidence & Observed vs.\ expected counts, a binomial test with BH correction,
+and the clips in the cell next to random clips of the same task
+(Fig.~\ref{fig:demo_detail}). \\
+Why it exists & A site-adjusted expectation separates gaps caused by which labs
+collected the data from gaps every lab shares; four verdicts derived from
+statistics, not from an LLM's guess (Table~\ref{tab:gaps}). \\
+What to do & Each verdict comes with an action: collect on purpose, collect at
+a site where the condition is common (e.g.\ press tasks at BAIR), no need to
+collect, or wait for more data. \\
+Check the explanation & The site-caused gaps disappear at six new sites as
+predicted, and merging the datasets fills all seven original gaps
+(Fig.~\ref{fig:repl}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hypotheses: tested and assumed}
+Table~\ref{tab:hyp} separates what our experiments establish from what we
+assume.
+
+\begin{table}[h]
+\centering
+\caption{Status of the project's hypotheses.}
+\label{tab:hyp}
+\footnotesize
+\begin{tabular}{@{}p{9.5cm}p{5cm}@{}}
+\toprule
+Statement & Status \\
+\midrule
+VLM labels are more accurate than CLIP for content conditions & tested (CIs do not overlap) \\
+The labeling tool changes which gaps are found & tested (removal test; 0 overlap) \\
+VLMs cannot judge viewpoint and reach from images & tested \\
+A distilled 4B matches 32B at lower cost & tested \\
+Gaps are explained (or not) by collection site & tested (site-caused gaps vanish at new sites) \\
+Filling a gap improves a robot policy & assumed, not tested \\
+The single annotator's labels are correct & assumed; partly checked by model agreement \\
+Results transfer to datasets other than DROID & not tested \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -724,8 +822,17 @@ analysed; we have not shown that filling a gap improves a policy, and we did
 not run a user study. (6) On 44 human300 clips unseen in training, the
 second LoRA seed scores below 32B (table 0.49 vs.\ 0.59, clutter 0.26 vs.\
 0.45), although the 180-clip held-out-scene test shows no drop and the
-44-clip intervals are wide. (7) Placement levels do not fit opening tasks and
-need redefinition.
+44-clip intervals are wide. (7) Placement levels do not fit opening tasks, so
+the field was dropped. (8) The original video mirror went offline during the
+project; the new-site clips come from Cosmos3-DROID. (9) Three items of the
+proposal were not done: object-taxonomy induction with an LLM, natural-language
+queries over the gap matrix, and a full CLIP--VLM hybrid study (only the
+lighting pre-filter). We chose depth on the main question instead.
+
+\textbf{Bigger is not always better.} Model size did not order label quality:
+the zero-shot 4B was best on tables but weak on clutter, and the 8B was worst
+on lighting. Every labeler must be checked against human labels before its gaps
+are trusted.
 
 \textbf{Future work.} A second annotator; targeted collection of dark clips;
 a second dataset (e.g.\ other Open X-Embodiment datasets); a policy experiment
@@ -751,5 +858,48 @@ report.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
+
+\appendix
+\section*{Appendix A: Lighting prompt}
+Used on the first frame (5\% into the clip); \texttt{too\_bright\_or\_glare}
+is merged into \texttt{normal}. The main content prompt and both JSON schemas
+are in \url{docs/prompts.md}.
+\begin{small}
+\begin{verbatim}
+You are looking at one frame (the start of the episode) from a robot
+manipulation episode recorded by a fixed external camera.
+
+First write a short observation (at most 25 words): which parts of the work
+area are dark or washed out, and whether the edges and colors of the objects
+are visible. Then answer.
+
+lighting: how well the work area (the table and the objects on it) is lit.
+Ignore the walls and the background.
+"too_dark" = large dark areas in the work area, so the edges or colors of
+  objects are hard to see.
+"normal" = objects in the work area are clearly visible, including ordinary
+  shadows. A dark-colored table or background with clearly visible objects
+  is "normal".
+"too_bright_or_glare" = large washed-out (overexposed) white areas or strong
+  reflections in which object details are lost. A white surface on which
+  objects are still clearly visible is "normal".
+If you cannot tell, choose "unclear".
+
+Return only the JSON object.
+\end{verbatim}
+\end{small}
+
+\section*{Appendix B: Reproducing the results}
+\begin{small}
+\begin{verbatim}
+git clone https://github.com/Yaleid/roboeye.git && cd roboeye
+pip install -r requirements.txt
+pytest                            # 54 tests, about 30 s
+python experiments/reproduce.py   # gap results -> results/repro/
+streamlit run demo/app.py         # explorer at http://localhost:8501
+\end{verbatim}
+\end{small}
+No GPU, API key or download is needed for these steps; the GPU\linebreak[3] labeling
+pipeline is documented in \url{docs/REPRODUCE.md}.
 
 \end{document}

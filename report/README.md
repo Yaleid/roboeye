@@ -7,3 +7,4 @@
 | `script/` | talk outline and full talk script (Chinese, used for rehearsal) |
 
 The written report is submitted separately. Figures used in the slides are in `results/figures_pre/`.
+| `paper/` | written report draft: `main.tex` (IEEE template, one column), `refs.bib`, `figs/`, compiled `RoboEye_report.pdf` |
