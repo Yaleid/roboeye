@@ -561,8 +561,9 @@ most are one level off.}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figD_lora_vs_32b.png}
-\caption{LoRA 4B versus 32B teacher: accuracy against human300 (both seeds
-shown as dots) and GPU cost per hour of video.}
+\caption{LoRA 4B versus 32B teacher: agreement with human300 (LoRA bars
+show the mean of two training seeds, dots the individual seeds) and GPU cost
+per hour of video.}
 \label{fig:lora}
 \end{figure}
 
@@ -650,8 +651,9 @@ high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figB_removal_experiment.png}
-\caption{Removal experiment: share of artificially deleted cells each method
-recovers, across detection thresholds.}
+\caption{Removal experiment: share of deliberately deleted cells recovered
+with LoRA 4B labels across gap thresholds; the grey band marks the most CLIP
+recovers at any threshold.}
 \label{fig:removal}
 \end{figure}
 
@@ -681,7 +683,9 @@ data, VLM labels give four content gaps and CLIP labels give three, with
 \centering
 \includegraphics[width=\linewidth]{figC_gap_replication.png}
 \caption{Observed/expected for the original gaps at the original sites
-(hollow) and at six new sites (filled).}
+(hollow) and at six new sites (filled), for the six gaps testable at the new
+sites (stack $\times$ few clutter has $E<5$ there). ``Patterned'' is the
+textured-or-patterned table level.}
 \label{fig:repl}
 \end{figure}
 
@@ -745,8 +749,10 @@ labeler\,$\times$\,condition. Everything downstream is deterministic and runs on
 a CPU. A shared Python package (\texttt{src/roboeye}) holds the condition
 schema, data validation, the gap rule and the agreement metrics, and is used by
 the explorer, a reproduction script and the tests. From the shipped label
-tables, the reproduction script regenerates the reported gap results within
-minutes on a laptop. In addition, 54 unit, integration and smoke tests check
+tables, a reproduction script regenerates the reported gap results within
+minutes on a laptop, and a second script redraws the four main result figures
+(Figs.~\ref{fig:acc}, \ref{fig:lora}, \ref{fig:removal} and \ref{fig:repl})
+from the result files. In addition, 55 unit, integration and smoke tests check
 the gap rule, input validation (malformed inputs produce explicit error
 messages), the agreement between the library, the cluster outputs and the
 reported numbers, and that every explorer tab renders in both languages. The
