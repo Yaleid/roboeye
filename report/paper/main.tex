@@ -6,8 +6,6 @@
 \usepackage{multirow}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
-\usepackage{listings}
-\lstset{basicstyle=\scriptsize\ttfamily,breaklines=true,columns=fullflexible}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
 \usepackage[hidelinks]{hyperref}
@@ -286,7 +284,7 @@ asking within the joint prompt. Outputs are decoded against a JSON schema
 (structured output) at temperature 0; invalid or \texttt{unclear} answers are
 treated as missing rather than guessed. The prompts were tuned only on a
 400-clip development set and frozen before the human labels were collected;
-the full prompts are in the appendix and the repository
+the full prompts are in the repository
 (\url{docs/prompts.md}).
 
 \textbf{Distilled 4B (LoRA).} To address RQ(a), we fine-tune Qwen3-VL-4B with
@@ -905,33 +903,5 @@ targeted additional data can fill.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
-
-\appendix
-\section*{Appendix: Lighting prompt}
-Used on the first frame (5\% into the clip); \texttt{too\_bright\_or\_glare}
-is merged into \texttt{normal}. The main content prompt and both JSON schemas
-are in \url{docs/prompts.md}.
-\begin{lstlisting}
-You are looking at one frame (the start of the episode) from a robot
-manipulation episode recorded by a fixed external camera.
-
-First write a short observation (at most 25 words): which parts of the work
-area are dark or washed out, and whether the edges and colors of the objects
-are visible. Then answer.
-
-lighting: how well the work area (the table and the objects on it) is lit.
-Ignore the walls and the background.
-"too_dark" = large dark areas in the work area, so the edges or colors of
-  objects are hard to see.
-"normal" = objects in the work area are clearly visible, including ordinary
-  shadows. A dark-colored table or background with clearly visible objects
-  is "normal".
-"too_bright_or_glare" = large washed-out (overexposed) white areas or strong
-  reflections in which object details are lost. A white surface on which
-  objects are still clearly visible is "normal".
-If you cannot tell, choose "unclear".
-
-Return only the JSON object.
-\end{lstlisting}
 
 \end{document}
