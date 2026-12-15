@@ -2,7 +2,8 @@
 
 Every number below comes from a file in `results/` (named in each section). On a CPU, `python experiments/reproduce.py`
 regenerates the gap results (§3-5) and `python experiments/eval_human_labels.py` the main-prompt accuracy, the
-frame ablation and the stability check (§1). A longer working version, in Chinese, is in
+frame ablation and the stability check (§1). The cluster's own analysis scripts also rerun on a CPU with
+byte-identical outputs ([REPRODUCE.md](REPRODUCE.md#rerun-the-cluster-analysis-scripts-on-a-cpu)). A longer working version, in Chinese, is in
 `docs/archive/results_summary_zh.md`.
 
 **Setup.** DROID subset: 3,250 clips (3,000 with task instructions + 250 failures) from 6 sites, 432 scenes,

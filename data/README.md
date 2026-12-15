@@ -27,6 +27,10 @@ A Hugging Face read token is enough (`HF_TOKEN` in `.env`, see `.env.example`).
 | `dev_ids.parquet` | prompt-development clips (disjoint from human300) | `scripts/make_devset.py` |
 | `manifest_cosmos.parquet`, `ids_cosmos_new.parquet`, `cosmos_droid_map.parquet`, `manifest_new.parquet` | new-site clips and their mapping to DROID | `scripts/cosmos_*.py`, `scripts/make_manifest_new.py` |
 | `labels/vlm_labels_v1.parquet` | parsed answers of every main-prompt labeling run (32B / 8B / 4B × 1/2/4/7 frames, LoRA seed 1, seed 2, hidden scenes, new-site runs, reruns): 19 runs, 55,550 rows | `scripts/compact_labels.py` from `results/labels/v1/*.jsonl` |
+| `labels/vlm_lighting_l2.parquet` | lighting answers of the separate L2 prompt for 32B, 8B, 4B, LoRA (seed 1, seed 2, hidden scenes) and the new sites | `scripts/compact_labels.py` from `results/variants/*/L2.jsonl` |
+| `clip_text_scores.parquet`, `clip_text_scores_alt.parquet`, `clip_text_scores_cosmos.parquet` | CLIP ViT-L/14 similarity of each clip to every condition prompt (original prompts, CLIP-paper-style prompts, new sites) | `scripts/lingwei/clip_text_scores.py`, `scripts/clip_prompts_alt.py` |
+| `objective_cosmos.parquet` | camera pitch and reach for the new-site clips | `scripts/objective_cosmos.py` |
+| `lora/split.parquet`, `lora_h/split.parquet` | LoRA train / validation split by scene, and whether each clip's scene was seen in training (main run; run with half the human300 scenes hidden) | `scripts/make_lora_data.py`, `make_lora_data_hide.py` |
 | `frames_preview*.jpg` | example frames | — |
 
 ## Sampling

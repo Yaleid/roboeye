@@ -24,6 +24,7 @@ Submit pattern: `cd $RE && sbatch scripts/gpu.sbatch python scripts/<name>.py [a
 | Tasks, gaps, removal test | `make_task_family.py`, `cond_sources.py` (unified label table), `gap_matrix.py`, `removal_exp.py` (v1, superseded), `removal_exp_v2.py`, `extra_checks.py` | |
 | New-site analysis | `replicate_cosmos.py`, `new_site_gaps.py` | |
 | Packaging | `make_demo_data.py` (writes `demo/data/`), `compact_labels.py` (writes `data/labels/vlm_labels_v1.parquet`), `pack_results.sh` | |
+| CPU reruns | `label_store.py`: label reader used by `cond_sources.py`, `eval_human300.py`, `eval_clip.py`; falls back to `data/labels/*.parquet` when the JSONL files are absent | `RE=$PWD python scripts/<script>.py`, see docs/REPRODUCE.md |
 
 `gap_matrix.py`, `extra_checks.py` and `make_demo_data.py` contain the cluster-side copy of the gap rule that produced
 `demo/data/gaps.csv`; `tests/test_reproduce.py` checks that `src/roboeye/gaps.py` gives the same tables.

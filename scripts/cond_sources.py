@@ -10,11 +10,12 @@
   vlm_32b / vlm_4b / lora_4b  VLM: 主字段用 v1 4 帧, 光照用 L2 (glare 并入 normal); 视角、远近用 v1 里的 VLM 判断 (已知不可靠)
   clip_raw / clip_centered    CLIP 文字匹配 (Lingwei 06): 每个字段取最高分; centered = 每个条件先减去全体均值
 unclear 一律当缺失。"""
-import json
 import os
 
 import numpy as np
 import pandas as pd
+
+from label_store import read_labels
 
 LIGHT = {"too_dark": "too_dark", "normal": "normal", "too_bright_or_glare": "normal"}
 EL = {"low_level": "low", "oblique": "typical", "high_overhead": "high"}
@@ -25,13 +26,8 @@ CONDS = ["lighting", "table_appearance", "distractors", "elevation", "reach"]
 
 
 def _load(path):
-    out = {}
-    if os.path.exists(path):
-        for line in open(path):
-            r = json.loads(line)
-            if r.get("valid") and r.get("parsed"):
-                out[r["episode_index"]] = r["parsed"]
-    return out
+    """Valid parsed answers per clip; falls back to data/labels/*.parquet when the JSONL is absent."""
+    return read_labels(path)
 
 
 def load_sources(RE, lora="Qwen3-VL-4B-lora-v1", ids=None, suffix=""):

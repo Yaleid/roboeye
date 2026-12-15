@@ -15,8 +15,8 @@ Reproduces, with the same definitions as scripts/eval_human300.py (the cluster s
     C. run-to-run stability (same inputs labeled twice)
 Point estimates match results/human300/eval_human300.md exactly; 95% CIs use the same scene bootstrap but a
 different random stream, so they can differ in the third decimal.
-Not covered here: lighting as finally used (separate "L2" prompt) and CLIP; their per-clip labels are in
-demo/data/clips.parquet and their evaluation in results/human300/ and results/clip/.
+Lighting as finally used (separate "L2" prompt), CLIP and the seen/unseen-scene split are covered by rerunning the
+cluster scripts on a CPU: RE=$PWD python scripts/eval_human300.py / eval_clip.py (docs/REPRODUCE.md).
 """
 import argparse
 import sys

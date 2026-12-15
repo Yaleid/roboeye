@@ -4,8 +4,34 @@ There are two levels:
 
 1. **CPU, from the shipped labels (anyone, minutes):** `python experiments/reproduce.py` regenerates the gap
    analysis, labeler comparison, new-site replication and merge results. See [TUTORIAL.md §5](TUTORIAL.md#5-reproduce-the-analysis-cpu).
-2. **GPU, from raw video (cluster, about a day of queue time):** the steps below, which produced every label
-   table and every file in `results/`.
+2. **CPU, rerunning the cluster's own analysis scripts (anyone, minutes):** see the next section.
+3. **GPU, from raw video (cluster, about a day of queue time):** the steps further below, which produced every
+   label table and every file in `results/`.
+
+## Rerun the cluster analysis scripts on a CPU
+
+The VLM labels ship as compact tables (`data/labels/vlm_labels_v1.parquet`, `data/labels/vlm_lighting_l2.parquet`,
+built by `scripts/compact_labels.py` from the cluster's JSONL), together with the CLIP scores, the metadata and the
+LoRA train/test splits. When the raw JSONL files are absent, `scripts/label_store.py` reads these tables instead, so
+the analysis scripts run unchanged from a fresh clone. Point `RE` at the repository root:
+
+```bash
+export RE=$PWD                                   # Windows PowerShell: $env:RE = (Get-Location).Path
+python scripts/eval_human300.py --lora Qwen3-VL-4B-lora-v1      # -> results/human300/eval_human300.md
+python scripts/eval_clip.py --lora Qwen3-VL-4B-lora-v1          # -> results/clip/eval_clip.md, .csv
+python scripts/removal_exp_v2.py --thrs 0.1,0.25,0.4,0.5 --fracs 1.0,0.9   # -> results/removal_v2/
+python scripts/replicate_cosmos.py                               # -> results/cosmos/
+python scripts/new_site_gaps.py                                  # -> results/cosmos/5_gaps_new.*
+python scripts/extra_checks.py                                   # -> results/extra/
+python scripts/gap_matrix.py --source vlm_32b                    # -> results/gaps/
+```
+
+These scripts write into `results/` in place. On 2026-12-15 every text and CSV output they produced was
+byte-identical to the committed files, including the bootstrap confidence intervals (`git status` shows no change),
+and `--lora Qwen3-VL-4B-lora-v1s2` reproduces `eval_human300_seed2.md` exactly. Two kinds of output differ and are
+not meaningful: example-image sheets (`results/extra/gap_*.jpg`) need the raw video frames, and plots may differ
+pixel-wise across matplotlib versions. Restore them with `git checkout -- results/`. Each script takes under two
+minutes on a laptop.
 
 All commands below were run on the NYU HPC cluster (Slurm, Singularity overlays), from the working directory
 `$RE` (a copy of this repo's `scripts/` plus `data/`, `results/`, `env/`). Script docstrings are in Chinese;

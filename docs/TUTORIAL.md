@@ -32,7 +32,7 @@ Check the install:
 pytest
 ```
 
-Expected: `56 passed` in under a minute. The tests cover the gap rule (unit), data validation and error
+Expected: `64 passed` in under a minute. The tests cover the gap rule (unit), data validation and error
 messages (unit), agreement with the cluster's outputs and with the reported numbers (integration), and the
 web app rendering every tab in both languages (demo smoke tests).
 
@@ -153,4 +153,5 @@ unreadable file). Producing the labels for new videos needs the GPU pipeline in 
 - Gaps describe the coverage of this sample. We did not test whether filling a gap improves a policy.
 - The removal test uses 32B labels as the reference, which favors the LoRA model distilled from it; which labeler
   is right is answered by the human labels, not by the removal test.
-- The CPU reproduction cannot rerun the VLMs, CLIP or LoRA training; their outputs ship as label tables.
+- The CPU reproduction cannot rerun the VLMs, CLIP or LoRA training; their outputs ship as label tables, from which
+  every analysis reruns.

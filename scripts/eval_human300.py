@@ -15,12 +15,13 @@
 输出: 终端 + results/human300/eval_human300.md"""
 import argparse
 import glob
-import json
 import os
 import warnings
 
 import numpy as np
 import pandas as pd
+
+from label_store import read_labels
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 RE = os.environ["RE"]
@@ -50,14 +51,8 @@ SEEN = pd.read_parquet(split_p).set_index("episode_index")["scene_in_train"] if 
 
 
 def load(path):
-    out = {}
-    if not os.path.exists(path):
-        return out
-    for line in open(path):
-        r = json.loads(line)
-        if r.get("valid") and r.get("parsed"):
-            out[r["episode_index"]] = r["parsed"]
-    return out
+    """Valid parsed answers per clip; falls back to data/labels/*.parquet when the JSONL is absent."""
+    return read_labels(path)
 
 
 def light2(x):
@@ -212,7 +207,11 @@ out += ["\n## 视角、远近：VLM 与元数据（全部 3250 个片段，场�
 
 # G: 稳定性 (同一模型同一配置重复运行的一致率; 重复运行文件名带 _rerun 后缀)
 rows = []
-for f_re in sorted(glob.glob(f"{RE}/results/labels/v1/*__f*_rerun*.jsonl")):
+_reruns = sorted(glob.glob(f"{RE}/results/labels/v1/*__f*_rerun*.jsonl"))
+if not _reruns and os.path.exists(f"{RE}/data/labels/vlm_labels_v1.parquet"):  # fresh clone: runs listed in the compact table
+    _runs = pd.read_parquet(f"{RE}/data/labels/vlm_labels_v1.parquet", columns=["run"])["run"].astype(str).unique()
+    _reruns = sorted(f"{RE}/results/labels/v1/{r}.jsonl" for r in _runs if "_rerun" in r)
+for f_re in _reruns:
     base = f_re.split("_rerun")[0] + ".jsonl"
     a, b = load(base), load(f_re)
     common = [e for e in b if e in a]

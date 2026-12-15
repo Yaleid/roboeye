@@ -13,11 +13,12 @@ CLIP 的预测: 每个字段在该字段的几个条件里取相似度最高的�
 输出: 终端 + results/clip/eval_clip.md"""
 import argparse
 import glob
-import json
 import os
 
 import numpy as np
 import pandas as pd
+
+from label_store import read_labels
 
 RE = os.environ["RE"]
 ap = argparse.ArgumentParser()
@@ -64,13 +65,8 @@ SCENE = sc.set_index("episode_index")["scene"]
 
 
 def load(path):
-    out = {}
-    if os.path.exists(path):
-        for line in open(path):
-            r = json.loads(line)
-            if r.get("valid") and r.get("parsed"):
-                out[r["episode_index"]] = r["parsed"]
-    return out
+    """Valid parsed answers per clip; falls back to data/labels/*.parquet when the JSONL is absent."""
+    return read_labels(path)
 
 
 def light2(x):

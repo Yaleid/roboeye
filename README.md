@@ -21,13 +21,17 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 streamlit run demo/app.py            # the demo, opens http://localhost:8501
-pytest                               # 56 unit, integration and demo smoke tests (~30 s)
+pytest                               # 64 unit, integration and demo smoke tests (~30 s)
 python experiments/reproduce.py      # regenerates the main gap results into results/repro/
 python experiments/make_figures.py   # regenerates the four main figures into results/figures/
 python experiments/eval_human_labels.py   # re-scores the VLM labels against the 300 human labels
 ```
 
-No GPU, API key or download is needed: the label tables and a thumbnail sample ship in `demo/data/`.
+The cluster's own analysis scripts (human-label evaluation, CLIP baseline, removal test, new-site replication)
+also rerun on a CPU from the shipped label tables, with byte-identical outputs: see
+[docs/REPRODUCE.md](docs/REPRODUCE.md#rerun-the-cluster-analysis-scripts-on-a-cpu).
+
+No GPU, API key or download is needed: the label tables and a thumbnail sample ship in `demo/data/` and `data/`.
 Step-by-step usage, expected outputs and troubleshooting: **[docs/TUTORIAL.md](docs/TUTORIAL.md)**.
 
 ## Key results
