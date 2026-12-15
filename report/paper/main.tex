@@ -1,15 +1,18 @@
-\documentclass{acmart}
-% ACM Master Article Template, default (manuscript, single-column) format
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\lstset{basicstyle=\scriptsize\ttfamily,breaklines=true,columns=fullflexible}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
 
-\setcopyright{none}
-\settopmatter{printacmref=false, printccs=false}
-\renewcommand\footnotetextcopyrightpermission[1]{}
-\pagestyle{plain}
-\acmConference{}{}{}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \graphicspath{{figs/}}
 
@@ -17,14 +20,13 @@
 
 \title{RoboEye: Finding the Conditions a Robot Dataset Never Recorded}
 
-\author{Yifei Ma (ym3633)}
-\affiliation{\institution{New York University}\country{USA}}
-\author{Lingwei Li (ll6083)}
-\affiliation{\institution{New York University}\country{USA}}
+\author{\IEEEauthorblockN{Yifei Ma (ym3633) \quad Lingwei Li (ll6083)}
+\IEEEauthorblockA{CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, New York University, Fall 2026\\
+Code: \url{https://github.com/Yaleid/roboeye}}}
 
-\renewcommand{\shortauthors}{Ma and Li}
-\authorsaddresses{}
+\maketitle
 
+% =====================================================================
 \begin{abstract}
 Robot manipulation datasets record \emph{what} task was performed but not
 \emph{under which conditions}: the lighting, the table, the clutter, the camera
@@ -47,11 +49,6 @@ about one seventh of the GPU cost. Of seven gaps found at the original sites,
 none persists at six new sites, showing that gaps are properties of a
 collection and that RoboEye can tell a team which data would fill them.
 \end{abstract}
-
-\maketitle
-
-\noindent CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, Fall 2026.
-Code: \url{https://github.com/Yaleid/roboeye}
 
 % =====================================================================
 \section{Introduction}
@@ -183,9 +180,9 @@ hundreds of video hours.
 \label{tab:rw}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}p{4.2cm}p{2.2cm}p{2.2cm}p{1.6cm}p{4cm}@{}}
+\begin{tabular}{@{}p{1.75cm}p{1.1cm}p{1.1cm}p{0.95cm}p{1.65cm}@{}}
 \toprule
-Approach & Visual conditions? & Counts per cell? & Needs policy? & Main limitation \\
+Approach & Cond.? & Cell counts? & Policy? & Main limitation \\
 \midrule
 Instruction stats~\cite{oxe2024} & no & task only & no & no visual conditions \\
 CLIP map / clusters~\cite{voxel51oxe} & implicit & no & no & axes may reflect site \\
@@ -210,9 +207,8 @@ raw accuracy.
 % =====================================================================
 \section{Method}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
   box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.95cm, font=\footnotesize},
   srcb/.style={box, fill=blue!6},
@@ -228,11 +224,11 @@ raw accuracy.
 \draw[->] (data) -- (lab); \draw[->] (data) -- (task);
 \draw[->] (lab) -- (count); \draw[->] (task) -- (count);
 \draw[->] (count) -- (explain); \draw[->] (explain) -- (outn);
-\end{tikzpicture}}
+\end{tikzpicture}
 \caption{RoboEye pipeline. Each condition type uses the tool that our
 experiments found reliable for it (Sec.~\ref{sec:labelers}).}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}
 
 Fig.~\ref{fig:pipeline} summarises the pipeline. A \emph{gap} is a missing
 combination, so every clip needs both a task and a condition label.
@@ -251,7 +247,7 @@ because it occurred in 0 of 45 manually inspected clips.
 \caption{Condition fields and their sources.}
 \label{tab:fields}
 \footnotesize
-\begin{tabular}{@{}p{2.6cm}p{2.6cm}p{9cm}@{}}
+\begin{tabular}{@{}p{1.45cm}p{1.6cm}p{4.3cm}@{}}
 \toprule
 Field & Source & Levels / rule \\
 \midrule
@@ -462,7 +458,7 @@ Placement & .26 & .13 & .18 & .18 & .15 \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.8\linewidth]{figA_accuracy_human300.png}
+\includegraphics[width=\linewidth]{figA_accuracy_human300.png}
 \caption{Left: agreement with human labels on content fields; CLIP is near
 chance. Right: too-dark clips caught by each VLM versus CLIP at the VLM's
 false-alarm rate (CLIP threshold tuned on the test set, i.e.\ its best case).}
@@ -524,7 +520,7 @@ from the human label, suggesting some human labels are themselves debatable.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{errors_distractors.jpg}
+\includegraphics[width=\linewidth]{errors_distractors.jpg}
 \caption{Clips where the 32B clutter label disagrees with the human label;
 most are one level off.}
 \label{fig:err}
@@ -534,7 +530,7 @@ most are one level off.}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{figD_lora_vs_32b.png}
+\includegraphics[width=\linewidth]{figD_lora_vs_32b.png}
 \caption{LoRA 4B versus 32B teacher: accuracy against human300 (both seeds
 shown as dots) and GPU cost per hour of video.}
 \label{fig:lora}
@@ -560,7 +556,7 @@ calls; with 25 dark clips this is preliminary.
 
 \subsection{Gap matrix on the original sites}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{heatmap_vlm_32b.png}
 \caption{Task $\times$ condition matrix (12 task families with $\ge$30 clips).
@@ -568,7 +564,7 @@ Colour is observed/expected; numbers are clip counts; bold white marks
 candidate gaps. Lighting, table and clutter from 32B, viewpoint and reach from
 metadata.}
 \label{fig:heatmap}
-\end{figure}
+\end{figure*}
 
 \begin{table}[t]
 \centering
@@ -609,7 +605,7 @@ expected count below 5.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{gap_elevation_high_open.jpg}
+\includegraphics[width=\linewidth]{gap_elevation_high_open.jpg}
 \caption{The gap not explained by site, ``open $\times$ high viewpoint''. Top: the only
 high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
 \label{fig:case}
@@ -619,7 +615,7 @@ high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{figB_removal_experiment.png}
+\includegraphics[width=\linewidth]{figB_removal_experiment.png}
 \caption{Removal experiment: share of artificially deleted cells each method
 recovers, across detection thresholds.}
 \label{fig:removal}
@@ -647,7 +643,7 @@ four content gaps and CLIP labels three, with \textbf{no overlap}.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{figC_gap_replication.png}
+\includegraphics[width=\linewidth]{figC_gap_replication.png}
 \caption{Observed/expected for the original gaps at the original sites
 (hollow) and at six new sites (filled).}
 \label{fig:repl}
@@ -688,7 +684,7 @@ every number to clips and human labels.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.85\linewidth]{demo_gaps.jpg}
+\includegraphics[width=\linewidth]{demo_gaps.jpg}
 \caption{Explorer, gaps tab on the original sites (VLM 32B labels). Each card
 gives observed vs.\ expected clips and the verdict. Tasks with fewer than 30
 clips are hidden by the slider, so ``hang $\times$ many clutter'' is not shown.}
@@ -697,7 +693,7 @@ clips are hidden by the slider, so ``hang $\times$ many clutter'' is not shown.}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.85\linewidth]{demo_gap_detail.jpg}
+\includegraphics[width=\linewidth]{demo_gap_detail.jpg}
 \caption{Explorer, gap detail for ``open $\times$ high viewpoint'': statistics,
 verdict, explanation, recommended action, where ``open'' clips come from, the
 share of high viewpoint per site, and the only clip in the cell.}
@@ -758,12 +754,12 @@ uses collection metadata (site, collector) only, and we report the
 site/collector confound as a limitation rather than claim more than the data
 supports.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{TA feedback from the proposal discussion and how we addressed it.}
 \label{tab:ta}
 \footnotesize
-\begin{tabular}{@{}p{3.0cm}p{11.5cm}@{}}
+\begin{tabular}{@{}p{3.0cm}p{13.5cm}@{}}
 \toprule
 Request & What RoboEye does \\
 \midrule
@@ -785,18 +781,18 @@ predicted, and merging the datasets fills all seven original gaps
 (Fig.~\ref{fig:repl}). \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Hypotheses: tested and assumed}
 Table~\ref{tab:hyp} separates what our experiments establish from what we
 assume.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Status of the project's hypotheses.}
 \label{tab:hyp}
 \footnotesize
-\begin{tabular}{@{}p{9.5cm}p{5cm}@{}}
+\begin{tabular}{@{}p{9.5cm}p{7cm}@{}}
 \toprule
 Statement & Status \\
 \midrule
@@ -810,7 +806,7 @@ The single annotator's labels are correct & assumed; partly checked by model agr
 Results transfer to datasets other than DROID & not tested \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Implications}
 For dataset builders, our results suggest auditing condition coverage with
@@ -859,7 +855,7 @@ geometry. A distilled 4B model makes this affordable at dataset scale, and the
 replication at new sites shows that the gaps found are real properties of a
 collection that additional, targeted data can fill.
 
-\bibliographystyle{ACM-Reference-Format}
+\bibliographystyle{IEEEtran}
 \bibliography{refs}
 
 \appendix
@@ -867,8 +863,7 @@ collection that additional, targeted data can fill.
 Used on the first frame (5\% into the clip); \texttt{too\_bright\_or\_glare}
 is merged into \texttt{normal}. The main content prompt and both JSON schemas
 are in \url{docs/prompts.md}.
-\begin{small}
-\begin{verbatim}
+\begin{lstlisting}
 You are looking at one frame (the start of the episode) from a robot
 manipulation episode recorded by a fixed external camera.
 
@@ -889,7 +884,6 @@ Ignore the walls and the background.
 If you cannot tell, choose "unclear".
 
 Return only the JSON object.
-\end{verbatim}
-\end{small}
+\end{lstlisting}
 
 \end{document}
