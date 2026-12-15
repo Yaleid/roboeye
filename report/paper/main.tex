@@ -1,16 +1,15 @@
-\documentclass[conference,onecolumn,11pt]{IEEEtran}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage{graphicx}
+\documentclass{acmart}
+% ACM Master Article Template, default (manuscript, single-column) format
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage{amsmath,amssymb}
-\usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
-\usepackage[hidelinks]{hyperref}
-\usepackage{cite}
 
+\setcopyright{none}
+\settopmatter{printacmref=false, printccs=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+\acmConference{}{}{}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \graphicspath{{figs/}}
 
@@ -18,13 +17,14 @@
 
 \title{RoboEye: Finding the Conditions a Robot Dataset Never Recorded}
 
-\author{\IEEEauthorblockN{Yifei Ma (ym3633) \quad Lingwei Li (ll6083)}
-\IEEEauthorblockA{CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, New York University, Fall 2026\\
-Code: \url{https://github.com/Yaleid/roboeye}}}
+\author{Yifei Ma (ym3633)}
+\affiliation{\institution{New York University}\country{USA}}
+\author{Lingwei Li (ll6083)}
+\affiliation{\institution{New York University}\country{USA}}
 
-\maketitle
+\renewcommand{\shortauthors}{Ma and Li}
+\authorsaddresses{}
 
-% =====================================================================
 \begin{abstract}
 Robot manipulation datasets record \emph{what} task was performed but not
 \emph{under which conditions}: the lighting, the table, the clutter, the camera
@@ -47,6 +47,11 @@ about one seventh of the GPU cost. Of seven gaps found at the original sites,
 none persists at six new sites, showing that gaps are properties of a
 collection and that RoboEye can tell a team which data would fill them.
 \end{abstract}
+
+\maketitle
+
+\noindent CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, Fall 2026.
+Code: \url{https://github.com/Yaleid/roboeye}
 
 % =====================================================================
 \section{Introduction}
@@ -207,6 +212,7 @@ raw accuracy.
 
 \begin{figure}[t]
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
   box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.95cm, font=\footnotesize},
   srcb/.style={box, fill=blue!6},
@@ -222,7 +228,7 @@ raw accuracy.
 \draw[->] (data) -- (lab); \draw[->] (data) -- (task);
 \draw[->] (lab) -- (count); \draw[->] (task) -- (count);
 \draw[->] (count) -- (explain); \draw[->] (explain) -- (outn);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{RoboEye pipeline. Each condition type uses the tool that our
 experiments found reliable for it (Sec.~\ref{sec:labelers}).}
 \label{fig:pipeline}
@@ -853,7 +859,7 @@ geometry. A distilled 4B model makes this affordable at dataset scale, and the
 replication at new sites shows that the gaps found are real properties of a
 collection that additional, targeted data can fill.
 
-\bibliographystyle{IEEEtran}
+\bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
 
 \appendix
