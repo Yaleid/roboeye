@@ -3,15 +3,16 @@
 Every clip carries one label per (source, condition) in a column named ``<source>__<condition>``,
 e.g. ``vlm_32b__lighting`` or ``objective__elevation``. Missing / unclear labels are NaN.
 """
+
 from enum import Enum
 
 # Ordered levels for each condition. The first level is the most common ("typical") one.
 LEVELS = {
     "lighting": ["normal", "too_dark"],
     "table_appearance": ["plain_light", "plain_dark", "textured_or_patterned"],
-    "distractors": ["few", "some", "many"],          # shown as "Clutter" in the UI
-    "elevation": ["low", "typical", "high"],         # camera viewpoint
-    "reach": ["near", "middle", "far"],              # distance of the target from the robot base
+    "distractors": ["few", "some", "many"],  # shown as "Clutter" in the UI
+    "elevation": ["low", "typical", "high"],  # camera viewpoint
+    "reach": ["near", "middle", "far"],  # distance of the target from the robot base
 }
 CONDITIONS = tuple(LEVELS)
 
@@ -30,10 +31,11 @@ METADATA_SOURCE = "objective"
 
 class Category(str, Enum):
     """Verdict for a candidate gap (see gaps.compute_gaps)."""
+
     NOT_EXPLAINED_BY_SITE = "not_explained_by_site"  # still rare after adjusting for collection site
-    SITE_CAUSED = "site_caused"                      # the sites doing this task lack the condition
-    IMPLIED_BY_TASK = "implied_by_task"              # the task itself makes the combination rare
-    NOT_ENOUGH_EVIDENCE = "not_enough_evidence"      # not significant after BH correction
+    SITE_CAUSED = "site_caused"  # the sites doing this task lack the condition
+    IMPLIED_BY_TASK = "implied_by_task"  # the task itself makes the combination rare
+    NOT_ENOUGH_EVIDENCE = "not_enough_evidence"  # not significant after BH correction
 
 
 # Combinations that are rare by the nature of the task (decided by hand, documented in docs/ARCHITECTURE.md).

@@ -18,6 +18,7 @@ different random stream, so they can differ in the third decimal.
 Lighting as finally used (separate "L2" prompt), CLIP and the seen/unseen-scene split are covered by rerunning the
 cluster scripts on a CPU: RE=$PWD python scripts/eval_human300.py / eval_clip.py (docs/REPRODUCE.md).
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -25,9 +26,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from roboeye.metrics import bootstrap_ci, cohen_kappa
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-from roboeye.metrics import bootstrap_ci, cohen_kappa  # noqa: E402
 
 FIELDS = ["table_appearance", "distractors", "target_placement"]
 SYSTEMS = {  # display name -> run name
@@ -64,8 +65,12 @@ def score(H, L, field, scene, n_boot):
     common = [e for e in h.index if e in pred.index]
     y, p = h.loc[common].astype(str).to_numpy(), pred.loc[common].astype(str).to_numpy()
     lo, hi = bootstrap_ci(y, p, scene.reindex(common).fillna("?").to_numpy(), n_boot=n_boot)
-    return dict(n=len(common), acc=round(float(np.mean(y == p)), 3), kappa=round(cohen_kappa(y, p), 3),
-                kappa_CI=f"{lo:.2f} - {hi:.2f}")
+    return dict(
+        n=len(common),
+        acc=round(float(np.mean(y == p)), 3),
+        kappa=round(cohen_kappa(y, p), 3),
+        kappa_CI=f"{lo:.2f} - {hi:.2f}",
+    )
 
 
 def run(root: Path, out: Path, n_boot: int = 1000) -> dict:
@@ -73,21 +78,41 @@ def run(root: Path, out: Path, n_boot: int = 1000) -> dict:
     D = D[D["valid"]]
     H, S = human(root), scenes(root)
     lab = {r: g.set_index("episode_index") for r, g in D[D["batch"] == "original"].groupby("run", observed=True)}
-    res, md = {}, ["# Human-label evaluation (CPU reproduction)", "",
-                   f"{len(H)} human-labeled clips; 95% CIs resample whole scenes ({n_boot} draws). "
-                   "Definitions as in `scripts/eval_human300.py`.", ""]
+    res, md = (
+        {},
+        [
+            "# Human-label evaluation (CPU reproduction)",
+            "",
+            f"{len(H)} human-labeled clips; 95% CIs resample whole scenes ({n_boot} draws). "
+            "Definitions as in `scripts/eval_human300.py`.",
+            "",
+        ],
+    )
 
-    md += ["## A. Agreement with human labels (main prompt)", "",
-           "| System | Field | n | Accuracy | Kappa | Kappa 95% CI |", "| --- | --- | --- | --- | --- | --- |"]
+    md += [
+        "## A. Agreement with human labels (main prompt)",
+        "",
+        "| System | Field | n | Accuracy | Kappa | Kappa 95% CI |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
     for name, r in SYSTEMS.items():
         for f in FIELDS:
             s = score(H, lab[r], f, S, n_boot)
             res[f"{r}|{f}"] = s
             md.append(f"| {name} | {f} | {s['n']} | {s['acc']:.3f} | {s['kappa']:.3f} | {s['kappa_CI']} |")
 
-    md += ["", "## B. Frame-count ablation (accuracy vs human)", "",
-           "| Model | Field | 1 frame | 2 frames | 4 frames | 7 frames |", "| --- | --- | --- | --- | --- | --- |"]
-    for m, prefix in [("32B", "Qwen3-VL-32B-Instruct-FP8"), ("8B", "Qwen3-VL-8B-Instruct"), ("4B", "Qwen3-VL-4B-Instruct")]:
+    md += [
+        "",
+        "## B. Frame-count ablation (accuracy vs human)",
+        "",
+        "| Model | Field | 1 frame | 2 frames | 4 frames | 7 frames |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for m, prefix in [
+        ("32B", "Qwen3-VL-32B-Instruct-FP8"),
+        ("8B", "Qwen3-VL-8B-Instruct"),
+        ("4B", "Qwen3-VL-4B-Instruct"),
+    ]:
         for f in FIELDS:
             accs = []
             for n in (1, 2, 4, 7):
@@ -96,19 +121,26 @@ def run(root: Path, out: Path, n_boot: int = 1000) -> dict:
                 accs.append(f"{s['acc']:.3f}")
             md.append(f"| {m} | {f} | " + " | ".join(accs) + " |")
 
-    md += ["", "## C. Stability: same inputs labeled twice", "",
-           "| Model | Clips | lighting | table_appearance | distractors | target_placement |",
-           "| --- | --- | --- | --- | --- | --- |"]
+    md += [
+        "",
+        "## C. Stability: same inputs labeled twice",
+        "",
+        "| Model | Clips | lighting | table_appearance | distractors | target_placement |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
     for m, prefix in [("32B", "Qwen3-VL-32B-Instruct-FP8"), ("4B", "Qwen3-VL-4B-Instruct")]:
         a, b = lab[f"{prefix}__f4"], lab[f"{prefix}__f4_rerun1"]
         ids = a.index.intersection(b.index)
-        ag = {f: float((a.loc[ids, f].astype(str) == b.loc[ids, f].astype(str)).mean())
-              for f in ["lighting"] + FIELDS}
+        ag = {f: float((a.loc[ids, f].astype(str) == b.loc[ids, f].astype(str)).mean()) for f in ["lighting"] + FIELDS}
         res.update({f"{prefix}|rerun|{f}": round(v, 3) for f, v in ag.items()})
         md.append(f"| {m} | {len(ids)} | " + " | ".join(f"{ag[f]:.3f}" for f in ["lighting"] + FIELDS) + " |")
 
-    md += ["", "Lighting as finally used comes from a separate prompt (L2) and CLIP from its own pipeline; their "
-           "evaluation is in `results/human300/eval_human300.md` and `results/clip/`.", ""]
+    md += [
+        "",
+        "Lighting as finally used comes from a separate prompt (L2) and CLIP from its own pipeline; their "
+        "evaluation is in `results/human300/eval_human300.md` and `results/clip/`.",
+        "",
+    ]
     out.mkdir(parents=True, exist_ok=True)
     (out / "human_eval.md").write_text("\n".join(md), encoding="utf-8")
     return res
@@ -121,8 +153,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     r = run(ROOT, a.out, a.boot)
     print(f"wrote {a.out}/human_eval.md")
-    for k in ["Qwen3-VL-32B-Instruct-FP8__f4|table_appearance", "Qwen3-VL-32B-Instruct-FP8__f4|distractors",
-              "Qwen3-VL-4B-lora-v1__f4|table_appearance"]:
+    for k in [
+        "Qwen3-VL-32B-Instruct-FP8__f4|table_appearance",
+        "Qwen3-VL-32B-Instruct-FP8__f4|distractors",
+        "Qwen3-VL-4B-lora-v1__f4|table_appearance",
+    ]:
         print(f"  {k}: kappa {r[k]['kappa']}")
 
 

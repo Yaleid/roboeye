@@ -12,6 +12,7 @@ A candidate gap is then classified (schema.Category):
     site_caused            observed / E_site >= threshold (the site mix explains it)
     not_explained_by_site  otherwise
 """
+
 from dataclasses import dataclass
 from math import comb, exp, log
 
@@ -23,9 +24,9 @@ from .schema import CONDITIONS, TASK_INHERENT, Category, label_column
 
 @dataclass(frozen=True)
 class GapRule:
-    threshold: float = 0.25     # observed / expected below this is a candidate gap
-    min_expected: float = 5.0   # cells expecting fewer clips are not judged
-    alpha: float = 0.05         # BH-corrected significance level
+    threshold: float = 0.25  # observed / expected below this is a candidate gap
+    min_expected: float = 5.0  # cells expecting fewer clips are not judged
+    alpha: float = 0.05  # BH-corrected significance level
 
     def __post_init__(self):
         if not 0 < self.threshold < 1:
@@ -85,12 +86,22 @@ def compute_gaps(clips: pd.DataFrame, tool: str = "vlm_32b", batches=None, rule:
                 o = int(cnt.get(lvl, 0))
                 es = float(sum(n * share_site.get((s, lvl), 0.0) for s, n in n_site.items()))
                 testable = e >= rule.min_expected
-                rows.append(dict(
-                    condition=cond, level=lvl, task=task, task_n=len(stt), observed=o, expected=e,
-                    ratio=o / e if e else np.nan, gap=bool(testable and o / e < rule.threshold),
-                    p=binom_cdf(o, len(stt), p) if testable else np.nan,
-                    E_site=es, ratio_site=o / es if es else np.nan,
-                    sites=", ".join(f"{s} {n}" for s, n in n_site.sort_values(ascending=False).items())))
+                rows.append(
+                    dict(
+                        condition=cond,
+                        level=lvl,
+                        task=task,
+                        task_n=len(stt),
+                        observed=o,
+                        expected=e,
+                        ratio=o / e if e else np.nan,
+                        gap=bool(testable and o / e < rule.threshold),
+                        p=binom_cdf(o, len(stt), p) if testable else np.nan,
+                        E_site=es,
+                        ratio_site=o / es if es else np.nan,
+                        sites=", ".join(f"{s} {n}" for s, n in n_site.sort_values(ascending=False).items()),
+                    )
+                )
     G = pd.DataFrame(rows)
     if G.empty:
         return G

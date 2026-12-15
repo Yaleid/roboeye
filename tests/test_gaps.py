@@ -1,4 +1,5 @@
 """Unit tests for the gap rule (src/roboeye/gaps.py) on small synthetic datasets with known answers."""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -58,8 +59,16 @@ def make_clips(rows):
     out, ep = [], 0
     for site, task, lvl, n in rows:
         for _ in range(n):
-            out.append(dict(episode_index=ep, batch="toy", site=site, task_group=task,
-                            vlm_32b__table_appearance=lvl, objective__elevation="typical"))
+            out.append(
+                dict(
+                    episode_index=ep,
+                    batch="toy",
+                    site=site,
+                    task_group=task,
+                    vlm_32b__table_appearance=lvl,
+                    objective__elevation="typical",
+                )
+            )
             ep += 1
     return pd.DataFrame(out)
 
@@ -72,8 +81,9 @@ def cell(G, task, level, cond="table_appearance"):
 
 def test_expected_is_task_size_times_overall_share():
     # 100 clips overall, 20% patterned; task "open" has 50 clips -> expected 10
-    C = make_clips([("A", "open", "plain_light", 50),
-                    ("A", "pick", "plain_light", 30), ("A", "pick", "textured_or_patterned", 20)])
+    C = make_clips(
+        [("A", "open", "plain_light", 50), ("A", "pick", "plain_light", 30), ("A", "pick", "textured_or_patterned", 20)]
+    )
     r = cell(compute_gaps(C, "vlm_32b"), "open", "textured_or_patterned")
     assert r.expected == pytest.approx(10.0)
     assert r.observed == 0 and r.gap
@@ -83,7 +93,11 @@ def test_gap_not_explained_by_site():
     # Both sites have patterned tables for other tasks, but "open" never gets them -> real gap.
     rows = []
     for s in ("A", "B"):
-        rows += [(s, "open", "plain_light", 40), (s, "pick", "plain_light", 40), (s, "pick", "textured_or_patterned", 40)]
+        rows += [
+            (s, "open", "plain_light", 40),
+            (s, "pick", "plain_light", 40),
+            (s, "pick", "textured_or_patterned", 40),
+        ]
     r = cell(compute_gaps(make_clips(rows), "vlm_32b"), "open", "textured_or_patterned")
     assert r.gap and r.q < 0.05
     assert r.category == Category.NOT_EXPLAINED_BY_SITE.value
@@ -91,9 +105,15 @@ def test_gap_not_explained_by_site():
 
 def test_gap_caused_by_site():
     # "press" happens only at site A, which rarely has patterned tables; site B is mostly patterned.
-    C = make_clips([("A", "press", "plain_light", 58), ("A", "press", "textured_or_patterned", 2),
-                    ("A", "pick", "plain_light", 55), ("A", "pick", "textured_or_patterned", 5),
-                    ("B", "pick", "textured_or_patterned", 120)])
+    C = make_clips(
+        [
+            ("A", "press", "plain_light", 58),
+            ("A", "press", "textured_or_patterned", 2),
+            ("A", "pick", "plain_light", 55),
+            ("A", "pick", "textured_or_patterned", 5),
+            ("B", "pick", "textured_or_patterned", 120),
+        ]
+    )
     r = cell(compute_gaps(C, "vlm_32b"), "press", "textured_or_patterned")
     assert r.gap and r.q < 0.05
     assert r.ratio_site >= 0.25
@@ -101,15 +121,16 @@ def test_gap_caused_by_site():
 
 
 def test_small_cells_are_not_judged():
-    C = make_clips([("A", "hang", "plain_light", 8), ("A", "pick", "plain_light", 50),
-                    ("A", "pick", "textured_or_patterned", 50)])
+    C = make_clips(
+        [("A", "hang", "plain_light", 8), ("A", "pick", "plain_light", 50), ("A", "pick", "textured_or_patterned", 50)]
+    )
     r = cell(compute_gaps(C, "vlm_32b"), "hang", "textured_or_patterned")
     assert r.expected < 5 and not r.gap and np.isnan(r.p)
 
 
 def test_not_enough_evidence_when_not_significant():
     # below the threshold, but not significant at a very strict alpha -> "not enough evidence"
-    rows = [("A", "t%d" % i, "plain_light", 40) for i in range(30)] + [("A", "pick", "textured_or_patterned", 200)]
+    rows = [("A", f"t{i}", "plain_light", 40) for i in range(30)] + [("A", "pick", "textured_or_patterned", 200)]
     rows += [("A", "rare", "plain_light", 58), ("A", "rare", "textured_or_patterned", 2)]
     G = compute_gaps(make_clips(rows), "vlm_32b", rule=GapRule(alpha=1e-6))
     r = cell(G, "rare", "textured_or_patterned")
@@ -119,8 +140,15 @@ def test_not_enough_evidence_when_not_significant():
 def test_task_inherent_combination():
     out = []
     for i in range(120):
-        out.append(dict(episode_index=i, batch="toy", site="A", task_group="stack" if i < 40 else "pick",
-                        vlm_32b__distractors="many" if i < 40 else ("few" if i % 2 else "some")))
+        out.append(
+            dict(
+                episode_index=i,
+                batch="toy",
+                site="A",
+                task_group="stack" if i < 40 else "pick",
+                vlm_32b__distractors="many" if i < 40 else ("few" if i % 2 else "some"),
+            )
+        )
     r = cell(compute_gaps(pd.DataFrame(out), "vlm_32b"), "stack", "few", cond="distractors")
     assert r.gap and r.category == Category.IMPLIED_BY_TASK.value
 

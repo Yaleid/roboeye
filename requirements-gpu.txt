@@ -4,7 +4,7 @@
 # inference env (labeling with vLLM, CLIP):
 vllm                 # structured JSON decoding; Qwen3-VL support
 transformers>=4.57
-open_clip_torch      # CLIP ViT-L-14-quickgelu, OpenAI weights (scripts/lingwei/)
+open_clip_torch      # CLIP ViT-L-14-quickgelu, OpenAI weights (scripts/)
 pillow
 pandas
 pyarrow

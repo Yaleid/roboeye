@@ -2,8 +2,8 @@
 
 | File | Contents |
 | --- | --- |
-| `slides/RoboEye_slides_1209.pptx`, `.pdf` | final presentation (12/9), 14 slides; speaker notes with timings in the PPTX |
-| `slides/README.md` | slide outline (working notes, Chinese) |
-| `script/` | talk outline and full talk script (Chinese, used for rehearsal) |
+| `slides/RoboEye_slides_1209.pdf` | final presentation (December 9, 2026), 14 slides |
+| `slides/RoboEye_slides_1209.pptx` | same deck, with speaker notes and timings |
 
-The written report is submitted separately. Figures used in the slides are in `results/figures_pre/`.
+Figures used in the slides are in [`results/figures_pre/`](../results/figures_pre); the full numbers behind them are in
+[docs/RESULTS.md](../docs/RESULTS.md).

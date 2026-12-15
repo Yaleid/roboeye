@@ -8,7 +8,7 @@
 #SBATCH --job-name=re-clip-cosmos
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.out
-# 新数据 (Cosmos 3000 个片段) 上跑 Lingwei 的 CLIP baseline, 代码不改 (scripts/lingwei/)。
+# 新数据 (Cosmos 3000 个片段) 上跑 Lingwei 的 CLIP baseline, 代码不改 (scripts/)。
 # 帧已链接到 data/frames/<6 位>; 这里再给新编号建不补零的链接 data/frames_by_id/<编号>。
 # 输出: data/clip_embeddings_cosmos.parquet, data/clip_text_scores_cosmos.parquet (cond_sources.py 用 suffix=_cosmos 读取)
 # 用法 (在 $RE 下): sbatch scripts/clip_cosmos.sbatch
@@ -26,8 +26,8 @@ for e in pd.read_parquet('data/ids_cosmos_new.parquet').episode_index.astype(int
         os.symlink(os.path.abspath(f'data/frames/{e:06d}'), dst); n += 1
 print('新建链接', n)
 "
-bash scripts/in_env.sh python scripts/lingwei/clip_embeddings.py --frames-root data/frames_by_id \
+bash scripts/in_env.sh python scripts/clip_embeddings.py --frames-root data/frames_by_id \
     --manifest data/ids_cosmos_new.parquet --output data/clip_embeddings_cosmos.parquet
-bash scripts/in_env.sh python scripts/lingwei/clip_text_scores.py \
+bash scripts/in_env.sh python scripts/clip_text_scores.py \
     --embeddings data/clip_embeddings_cosmos.parquet --output data/clip_text_scores_cosmos.parquet
 echo "end=$(date)"

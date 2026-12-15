@@ -33,7 +33,7 @@ copy data/manifest*.parquet data/task_table.parquet data/task_family*.parquet da
      data/human300_ids.parquet data/dev_ids.parquet data/cosmos_droid_map.parquet data/ids_cosmos_new.parquet
 copy data/frames_preview*.jpg
 # 3. 全部脚本 (含 Lingwei 原版)
-copy scripts/*.py scripts/*.sh scripts/*.sbatch scripts/lingwei/*.py
+copy scripts/*.py scripts/*.sh scripts/*.sbatch 
 # 安全检查: 不能带 token
 if grep -rIl --exclude='*.parquet' --exclude='*.jpg' --exclude='*.png' -E 'hf_[A-Za-z0-9]{30,}' "$OUT" 2>/dev/null; then
   echo "!! 上面的文件里像是有 HF token, 已停止打包, 把文件名发给 Claude"; exit 1

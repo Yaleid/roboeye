@@ -1,11 +1,4 @@
-# Demo, CPU reproduction and tests (Python 3.10+). No GPU, no API keys.
-streamlit>=1.46
-pandas>=2.0
-pyarrow>=14
-numpy>=1.24
-altair>=5
-matplotlib>=3.7   # experiments/make_figures.py
-pyyaml>=6
-tabulate>=0.9        # markdown tables in experiments/reproduce.py
-scipy>=1.11          # tests only (reference binomial / Benjamini-Hochberg)
-pytest>=8
+# Demo, CPU reproduction, tests and lint (Python 3.10+). No GPU, no API keys.
+# Installs the roboeye package in editable mode with all CPU extras (see pyproject.toml);
+# the cluster pipeline's GPU dependencies are in requirements-gpu.txt.
+-e .[demo,experiments,dev]

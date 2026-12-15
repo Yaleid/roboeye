@@ -3,6 +3,19 @@
 All data are derived from [DROID](https://droid-dataset.github.io/) (CC BY 4.0). No raw video is stored in this
 repository; frames are re-extracted by the scripts (see [docs/REPRODUCE.md](../docs/REPRODUCE.md)).
 
+## Dataset card
+
+| | |
+| --- | --- |
+| **What it is** | Condition labels (lighting, table appearance, clutter, camera viewpoint, reach) for 6,000 DROID clips, from three labelers (Qwen3-VL-32B, a LoRA-distilled 4B, CLIP) plus robot metadata; blind human labels for 300 clips; task families; derived metadata and results |
+| **Source** | DROID (Khazatsky et al., 2024), exterior camera 1, 640×360; 3,250 clips from 6 sites (sample A) and 3,000 clips from 6 other sites (sample B, via Cosmos3-DROID) |
+| **Intended use** | Auditing which task × condition combinations a robot dataset covers; benchmarking condition labelers against the human labels; reproducing the results in [docs/RESULTS.md](../docs/RESULTS.md) |
+| **Not intended for** | Training robot policies; estimating DROID's natural distribution (sites were sampled equally, see *Sampling*); judging individual labs or collectors |
+| **Known limitations** | One human annotator; few dark clips (25 of 300); site and collector are confounded, so "site-caused" means associated with the site; VLM labels of viewpoint and reach are unreliable (metadata is used instead) |
+| **People** | Clips show lab and office scenes; we add no information about people and store no identities |
+| **License** | CC BY 4.0, like DROID: credit DROID and this repository ([LICENSE](../LICENSE)) |
+| **Maintainers** | Yifei Ma, Lingwei Li (GitHub issues) |
+
 ## Access
 
 | Source | Used for | Access |
@@ -28,7 +41,7 @@ A Hugging Face read token is enough (`HF_TOKEN` in `.env`, see `.env.example`).
 | `manifest_cosmos.parquet`, `ids_cosmos_new.parquet`, `cosmos_droid_map.parquet`, `manifest_new.parquet` | new-site clips and their mapping to DROID | `scripts/cosmos_*.py`, `scripts/make_manifest_new.py` |
 | `labels/vlm_labels_v1.parquet` | parsed answers of every main-prompt labeling run (32B / 8B / 4B × 1/2/4/7 frames, LoRA seed 1, seed 2, hidden scenes, new-site runs, reruns): 19 runs, 55,550 rows | `scripts/compact_labels.py` from `results/labels/v1/*.jsonl` |
 | `labels/vlm_lighting_l2.parquet` | lighting answers of the separate L2 prompt for 32B, 8B, 4B, LoRA (seed 1, seed 2, hidden scenes) and the new sites | `scripts/compact_labels.py` from `results/variants/*/L2.jsonl` |
-| `clip_text_scores.parquet`, `clip_text_scores_alt.parquet`, `clip_text_scores_cosmos.parquet` | CLIP ViT-L/14 similarity of each clip to every condition prompt (original prompts, CLIP-paper-style prompts, new sites) | `scripts/lingwei/clip_text_scores.py`, `scripts/clip_prompts_alt.py` |
+| `clip_text_scores.parquet`, `clip_text_scores_alt.parquet`, `clip_text_scores_cosmos.parquet` | CLIP ViT-L/14 similarity of each clip to every condition prompt (original prompts, CLIP-paper-style prompts, new sites) | `scripts/clip_text_scores.py`, `scripts/clip_prompts_alt.py` |
 | `objective_cosmos.parquet` | camera pitch and reach for the new-site clips | `scripts/objective_cosmos.py` |
 | `lora/split.parquet`, `lora_h/split.parquet` | LoRA train / validation split by scene, and whether each clip's scene was seen in training (main run; run with half the human300 scenes hidden) | `scripts/make_lora_data.py`, `make_lora_data_hide.py` |
 | `frames_preview*.jpg` | example frames | — |

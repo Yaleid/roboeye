@@ -3,8 +3,7 @@
 Every number below comes from a file in `results/` (named in each section). On a CPU, `python experiments/reproduce.py`
 regenerates the gap results (§3-5) and `python experiments/eval_human_labels.py` the main-prompt accuracy, the
 frame ablation and the stability check (§1). The cluster's own analysis scripts also rerun on a CPU with
-byte-identical outputs ([REPRODUCE.md](REPRODUCE.md#rerun-the-cluster-analysis-scripts-on-a-cpu)). A longer working version, in Chinese, is in
-`docs/archive/results_summary_zh.md`.
+byte-identical outputs ([REPRODUCE.md](REPRODUCE.md#rerun-the-cluster-analysis-scripts-on-a-cpu)).
 
 **Setup.** DROID subset: 3,250 clips (3,000 with task instructions + 250 failures) from 6 sites, 432 scenes,
 15.1 h of video; replication set of 3,000 clips from 6 other sites (via Cosmos3-DROID). 4 frames per clip at
@@ -40,7 +39,7 @@ Kappa vs the human labels; 95% CIs resample whole scenes. Files: `results/human3
 
 | Ablation | Result | File |
 | --- | --- | --- |
-| Frames per clip (32B accuracy, 1 / 2 / 4 / 7 frames) | placement 0.14 / 0.72 / 0.81 / 0.82; clutter 0.64 / 0.67 / 0.69 / 0.64 → **4 frames** | `results/labels/v1/`, `docs/archive/exp_frames_fields.md` |
+| Frames per clip (32B accuracy, 1 / 2 / 4 / 7 frames) | placement 0.14 / 0.72 / 0.81 / 0.82; clutter 0.64 / 0.67 / 0.69 / 0.64 → **4 frames** | `results/labels/v1/eval_grid.md` |
 | Lighting prompt (dark-clip recall, dev set) | long prompt 0.42 → asked separately 0.67 → describe first 0.83 | `results/variants/`, `results/verify/` |
 | Viewpoint / reach prompt variants (5 + 4 variants) | none reaches usable agreement; answers flip with wording | `results/variants/` |
 | Brightness metric instead of a model | about half of the "darkest" clips are dark tables in normal light | `results/verify/` |

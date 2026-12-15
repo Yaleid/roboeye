@@ -1,6 +1,6 @@
 """CLIP 聚类 baseline (Lingwei 06 的 clip_clusters.py): 先按事先定好的规则选簇数, 再调用他的脚本, 最后看簇和条件对不对得上。
 1. 选簇数: k 在 {5, 10, 15, 20} 里, 选 episode 嵌入上轮廓系数 (余弦距离) 最高的。只看聚类本身, 与缺口和标签无关。
-2. 用选出的 k 调用 scripts/lingwei/clip_clusters.py (代码不改; 需要 umap-learn 和 scikit-learn)。
+2. 用选出的 k 调用 scripts/clip_clusters.py (代码不改; 需要 umap-learn 和 scikit-learn)。
 3. 簇和各种属性的对应程度 (调整互信息 AMI, 0 = 无关, 1 = 完全对应):
    采集地点、任务大类、32B 的光照 / 桌面 / 干扰物 (3250 个), 以及人工标注 (human300)。
    预期: 簇主要对应 "地点 / 场景", 而不是我们关心的条件 -> 说明聚类本身找不到条件层面的缺口。
@@ -41,7 +41,7 @@ K = max(sil, key=sil.get)
 say(f"选 k = {K}")
 
 say("\n## 2. 调用 Lingwei 的 clip_clusters.py")
-r = subprocess.run([sys.executable, f"{RE}/scripts/lingwei/clip_clusters.py", "--n-clusters", str(K),
+r = subprocess.run([sys.executable, f"{RE}/scripts/clip_clusters.py", "--n-clusters", str(K),
                     "--embeddings", "data/clip_embeddings.parquet", "--output", "data/clip_clusters.parquet"],
                    cwd=RE, capture_output=True, text=True)
 say(r.stdout.strip() or r.stderr.strip()[-500:])

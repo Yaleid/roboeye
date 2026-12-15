@@ -1,4 +1,5 @@
 """Unit tests for data loading and validation (src/roboeye/io.py): invalid inputs give clear errors."""
+
 import shutil
 
 import pandas as pd
@@ -9,8 +10,9 @@ from roboeye.metrics import bootstrap_ci, cohen_kappa
 
 
 def good():
-    return pd.DataFrame(dict(episode_index=[1, 2], batch="a", site="S", task_group="open",
-                             vlm_32b__lighting=["normal", "too_dark"]))
+    return pd.DataFrame(
+        dict(episode_index=[1, 2], batch="a", site="S", task_group="open", vlm_32b__lighting=["normal", "too_dark"])
+    )
 
 
 def test_valid_frame_passes():

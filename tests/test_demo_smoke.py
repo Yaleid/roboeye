@@ -1,4 +1,5 @@
 """Demo smoke tests: run demo/app.py headless with Streamlit's AppTest and check that it renders."""
+
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,9 @@ def test_app_renders_without_exceptions():
     at = run_app()
     assert not at.exception, at.exception
     assert len(at.tabs) == 6
-    assert any("candidate gaps" in m.value for m in at.markdown) or any("candidate gaps" in h.value for h in at.subheader)
+    assert any("candidate gaps" in m.value for m in at.markdown) or any(
+        "candidate gaps" in h.value for h in at.subheader
+    )
 
 
 @pytest.mark.parametrize("tool", ["lora_4b", "clip_centered"])

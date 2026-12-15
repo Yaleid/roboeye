@@ -23,8 +23,11 @@ git clone https://github.com/Yaleid/roboeye.git
 cd roboeye
 python -m venv .venv
 source .venv/bin/activate          # Windows (PowerShell): .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements.txt   # the roboeye package (editable) + demo, experiment and test extras
 ```
+
+This also installs a `roboeye` command: `roboeye demo`, `roboeye reproduce`, `roboeye figures` and
+`roboeye eval-labels` are shortcuts for the commands below.
 
 Check the install:
 
@@ -136,6 +139,7 @@ unreadable file). Producing the labels for new videos needs the GPU pipeline in 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `ModuleNotFoundError: roboeye` | the package is not installed in the active environment | activate `.venv`, rerun `pip install -r requirements.txt` (it runs `pip install -e .`) |
 | `ModuleNotFoundError: streamlit` (or pandas, yaml) | packages not installed in the active environment | activate `.venv`, rerun `pip install -r requirements.txt` |
 | App shows a red box "RoboEye could not load its data: … clips.parquet not found" | `ROBOEYE_DATA` points to a wrong folder, or `demo/data/` was moved | unset `ROBOEYE_DATA`, or point it to the folder that contains `clips.parquet` |
 | Red box "column … has unknown levels" | your table uses other level names | use the level names in `src/roboeye/schema.py` |

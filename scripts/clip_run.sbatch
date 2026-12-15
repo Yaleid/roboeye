@@ -9,7 +9,7 @@
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.out
 # 在集群上跑 Lingwei 的 CLIP baseline (06_baselines, 代码不改), 然后和 VLM 在 human300 上对比。
-# Lingwei 的脚本放在 scripts/lingwei/ (原样从 clip-baselines 分支复制)。
+# Lingwei 的脚本放在 scripts/ (原样从 clip-baselines 分支复制)。
 # 唯一的适配: 他的脚本按 <frames-root>/<episode_index>/k.jpg 读帧 (编号不补零),
 #   我们的帧在 data/frames/<6 位补零>/k.jpg, 所以先建一个不补零的链接目录 data/frames_by_id/。
 # 用法 (在 $RE 下): sbatch scripts/clip_run.sbatch
@@ -30,9 +30,9 @@ for e in pd.read_parquet('data/manifest.parquet').episode_index.astype(int):
 print('新建链接', n)
 "
 echo "== 1 CLIP 嵌入 (3250 x 4 帧)"
-[ -f data/clip_embeddings.parquet ] || bash scripts/in_env.sh python scripts/lingwei/clip_embeddings.py --frames-root data/frames_by_id
+[ -f data/clip_embeddings.parquet ] || bash scripts/in_env.sh python scripts/clip_embeddings.py --frames-root data/frames_by_id
 echo "== 2 文字匹配分数"
-bash scripts/in_env.sh python scripts/lingwei/clip_text_scores.py
+bash scripts/in_env.sh python scripts/clip_text_scores.py
 echo "== 3 与 VLM 对比"
 bash scripts/in_env.sh python scripts/eval_clip.py
 echo "end=$(date)"

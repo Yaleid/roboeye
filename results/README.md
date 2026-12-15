@@ -20,7 +20,7 @@ Outputs of every experiment. Section numbers refer to [docs/RESULTS.md](../docs/
 | `verify/` | blind check of the brightness metric (45 clips) | `scripts/make_verify_page.py` | §1 ablations |
 | `figures/` | the four main figures (accuracy, removal test, replication, LoRA), regenerated from the files above | `experiments/make_figures.py` | §1, §3, §5, §6 |
 | `figures_pre/` | the same four figures as used in the slides (12/8), drawn from the same numbers before the script existed | — | — |
-| `analysis/`, `removal/`, `extra_checks_log.txt` | **superseded** early versions (12/6), kept for history; do not cite | — | — |
+| `analysis/`, `removal/`, `extra_checks_log.txt` | **superseded** early versions (12/6), kept for history; do not cite | `scripts/legacy/` | — |
 
 The per-clip label files (`results/labels/v1/*.jsonl`, 142 MB) stay on the cluster. Their parsed answers ship as
 `data/labels/vlm_labels_v1.parquet` (made by `scripts/compact_labels.py`), and the final labels used for the gaps as

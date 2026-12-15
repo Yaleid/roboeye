@@ -7,6 +7,7 @@ Bundle layout (see data/README.md):
     accuracy.csv, cost.csv, agreement_new.csv   optional: precomputed tables shown in the demo
     thumbs/<episode:06d>/<k>.webp|jpg           optional: 4 thumbnails per clip
 """
+
 import json
 from pathlib import Path
 
@@ -53,8 +54,10 @@ def load_bundle(data_dir) -> dict:
     d = Path(data_dir)
     clips_path = d / "clips.parquet"
     if not clips_path.exists():
-        raise DataError(f"{clips_path} not found. The demo data ships in demo/data/; if you moved it, "
-                        "set ROBOEYE_DATA to the folder that contains clips.parquet (see docs/TUTORIAL.md).")
+        raise DataError(
+            f"{clips_path} not found. The demo data ships in demo/data/; if you moved it, "
+            "set ROBOEYE_DATA to the folder that contains clips.parquet (see docs/TUTORIAL.md)."
+        )
     try:
         clips = pd.read_parquet(clips_path)
     except Exception as e:  # corrupt file, missing pyarrow, ...
