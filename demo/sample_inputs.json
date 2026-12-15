@@ -1,0 +1,194 @@
+{
+ "note": "Representative inputs for demo/app.py and what the app shows for them (checked by tests/test_demo_smoke.py and tests/test_reproduce.py).",
+ "cases": [
+  {
+   "description": "Default view: original 6 sites, reference labeler",
+   "settings": {
+    "dataset": "original",
+    "labeler": "vlm_32b",
+    "min_task_clips": 30,
+    "language": "English"
+   },
+   "expected_gap_cards": [
+    {
+     "task": "open",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 1,
+     "expected": 11.4,
+     "verdict": "not_explained_by_site"
+    },
+    {
+     "task": "stack",
+     "condition": "distractors",
+     "level": "few",
+     "observed": 1,
+     "expected": 9.8,
+     "verdict": "implied_by_task"
+    },
+    {
+     "task": "close",
+     "condition": "table_appearance",
+     "level": "textured_or_patterned",
+     "observed": 4,
+     "expected": 23.2,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "press",
+     "condition": "table_appearance",
+     "level": "textured_or_patterned",
+     "observed": 5,
+     "expected": 28.4,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "turn",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 3,
+     "expected": 12.9,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "press",
+     "condition": "reach",
+     "level": "far",
+     "observed": 2,
+     "expected": 8.4,
+     "verdict": "not_enough_evidence"
+    }
+   ]
+  },
+  {
+   "description": "Same data labeled with the CLIP baseline: the content gaps change",
+   "settings": {
+    "dataset": "original",
+    "labeler": "clip_centered",
+    "min_task_clips": 30,
+    "language": "English"
+   },
+   "expected_gap_cards": [
+    {
+     "task": "open",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 1,
+     "expected": 11.4,
+     "verdict": "not_explained_by_site"
+    },
+    {
+     "task": "turn",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 3,
+     "expected": 12.9,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "press",
+     "condition": "reach",
+     "level": "far",
+     "observed": 2,
+     "expected": 8.4,
+     "verdict": "not_enough_evidence"
+    }
+   ]
+  },
+  {
+   "description": "Distilled 4B labeler",
+   "settings": {
+    "dataset": "original",
+    "labeler": "lora_4b",
+    "min_task_clips": 30,
+    "language": "English"
+   },
+   "expected_gap_cards": [
+    {
+     "task": "open",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 1,
+     "expected": 11.4,
+     "verdict": "not_explained_by_site"
+    },
+    {
+     "task": "stack",
+     "condition": "distractors",
+     "level": "few",
+     "observed": 1,
+     "expected": 8.4,
+     "verdict": "implied_by_task"
+    },
+    {
+     "task": "close",
+     "condition": "table_appearance",
+     "level": "textured_or_patterned",
+     "observed": 5,
+     "expected": 24.9,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "turn",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 3,
+     "expected": 12.9,
+     "verdict": "site_caused"
+    },
+    {
+     "task": "press",
+     "condition": "reach",
+     "level": "far",
+     "observed": 2,
+     "expected": 8.4,
+     "verdict": "not_enough_evidence"
+    }
+   ]
+  },
+  {
+   "description": "The 6 new sites",
+   "settings": {
+    "dataset": "new",
+    "labeler": "vlm_32b",
+    "min_task_clips": 30,
+    "language": "English"
+   },
+   "expected_gap_cards": [
+    {
+     "task": "fold",
+     "condition": "elevation",
+     "level": "high",
+     "observed": 0,
+     "expected": 5.1,
+     "verdict": "not_enough_evidence"
+    }
+   ]
+  },
+  {
+   "description": "Dataset comparison tab: A = original, B = new",
+   "settings": {
+    "tab": "④ Dataset comparison",
+    "dataset_a": "original",
+    "dataset_b": "new",
+    "labeler": "vlm_32b"
+   },
+   "expected": {
+    "gaps_in_A": 7,
+    "gaps_in_B": 1,
+    "missing_in_both": 0,
+    "still_missing_when_merged": 6,
+    "A_gaps_filled_by_merging": 7
+   }
+  },
+  {
+   "description": "Invalid input: data folder without clips.parquet",
+   "settings": {
+    "env": {
+     "ROBOEYE_DATA": "/tmp/empty"
+    }
+   },
+   "expected": "Red error box 'RoboEye could not load its data: ... clips.parquet not found ...'; the app stops cleanly"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+# secrets
+.env
+.hf_token
+*.token
+# large or regenerated files (rebuilt by scripts, see docs/REPRODUCE.md)
+env/
+hf_cache/
+cache/
+data/frames/
+logs/
+*.ext3
+*.sif
+*.html
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

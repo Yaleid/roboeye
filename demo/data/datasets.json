@@ -1,0 +1,12 @@
+[
+ {
+  "id": "original",
+  "name": "DROID · 6 个地点（A 批）",
+  "desc": "403 Fairmont、Autolab、BAIR、Gates、KAIST、TRI；3000 个有任务的片段"
+ },
+ {
+  "id": "new",
+  "name": "DROID · 另 6 个地点（B 批）",
+  "desc": "394 Franklin、416 W Dana St、640 Palo Alto Ave、780 Shary Ave、Penn Levine 457、RAIL；3000 个片段（来自 Cosmos3-DROID）"
+ }
+]
