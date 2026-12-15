@@ -32,7 +32,7 @@ Check the install:
 pytest
 ```
 
-Expected: `54 passed` in about 30 seconds. The tests cover the gap rule (unit), data validation and error
+Expected: `55 passed` in about 30 seconds. The tests cover the gap rule (unit), data validation and error
 messages (unit), agreement with the cluster's outputs and with the reported numbers (integration), and the
 web app rendering every tab in both languages (demo smoke tests).
 
@@ -93,6 +93,13 @@ wrote .../results/repro/summary.md
 `results/repro/summary.md` holds the candidate gaps with verdicts, the labeler comparison, the replication at the
 new sites, the merge analysis and an approximate human-agreement check. CSVs of every gap table are written next
 to it. Options: `--data DIR` (another bundle), `--out DIR`, `--config FILE` (another gap rule).
+
+```bash
+python experiments/make_figures.py
+```
+
+Expected: `wrote 4 figures to .../results/figures`. The figures (human-label accuracy, removal test, replication at
+the new sites, LoRA vs 32B) are drawn from the result files listed in the script's docstring.
 
 ## 6. Use your own data
 

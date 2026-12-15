@@ -18,7 +18,8 @@ Outputs of every experiment. Section numbers refer to [docs/RESULTS.md](../docs/
 | `labels/v1/summary.jsonl` | timing of every labeling run (cost numbers) | `scripts/label_grid.py` | §6 |
 | `variants/` | prompt-variant ablations (viewpoint, reach, lighting) per model | `scripts/run_variants.py`, `eval_variants.py` | §1 ablations |
 | `verify/` | blind check of the brightness metric (45 clips) | `scripts/make_verify_page.py` | §1 ablations |
-| `figures_pre/` | the four presentation figures (accuracy, removal, replication, LoRA) | drawn from the numbers in the files above (values copied into a plotting script that is not part of this repo) | — |
+| `figures/` | the four main figures (accuracy, removal test, replication, LoRA), regenerated from the files above | `experiments/make_figures.py` | §1, §3, §5, §6 |
+| `figures_pre/` | the same four figures as used in the slides (12/8), drawn from the same numbers before the script existed | — | — |
 | `analysis/`, `removal/`, `extra_checks_log.txt` | **superseded** early versions (12/6), kept for history; do not cite | — | — |
 
 The per-clip label files (`results/labels/v1/*.jsonl`, several MB each) stay on the cluster; their content is in

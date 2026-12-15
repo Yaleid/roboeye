@@ -1,5 +1,7 @@
 # Slide figures (12/7 night)
 
+Scripted versions of these four figures: `python experiments/make_figures.py` → `results/figures/`.
+
 16:9 slide size. Numbers are taken from the result files listed in `docs/RESULTS.md` (Chinese working version: `docs/archive/results_summary_zh.md`, sections 2, 3, 4, 6, 9).
 
 | File | Message | Summary section |
