@@ -1,0 +1,21 @@
+# Gap rule and labeling settings used for every reported result.
+# experiments/reproduce.py reads the rule from here; src/roboeye/gaps.py has the same defaults
+# (tests/test_reproduce.py checks that they agree).
+gap_rule:
+  threshold: 0.25      # candidate gap if observed / expected < threshold
+  min_expected: 5      # cells expecting fewer clips are not judged
+  alpha: 0.05          # Benjamini-Hochberg level for "not enough evidence"
+
+labeling:              # how the labels in demo/data/clips.parquet were produced (cluster, see docs/REPRODUCE.md)
+  frames_per_clip: 4   # at 5% / 35% / 65% / 95% of the clip, exterior_1_left camera
+  lighting_frames: 1   # lighting asked separately, "describe first, then judge" prompt (L2)
+  reference_model: Qwen/Qwen3-VL-32B-Instruct-FP8     # vLLM, tensor parallel 2, 2x A100
+  student_model: Qwen/Qwen3-VL-4B-Instruct + LoRA     # rank 16, 1 epoch, ms-swift, 1x A100
+  baseline: openai/clip-vit-large-patch14              # text matching, mean-centered scores
+  geometry_source: robot metadata                      # camera pitch (elevation), gripper distance (reach)
+  elevation_bins_deg: [10, 40]                         # <10 low, 10-40 typical, >40 high
+  reach_bins_m: [0.45, 0.72]                           # <0.45 near, 0.45-0.72 middle, >0.72 far
+
+datasets:
+  original: DROID, 6 sites (403 Fairmont, Autolab, BAIR, Gates, KAIST, TRI), 3,000 clips with tasks
+  new: DROID via Cosmos3-DROID, 6 other sites, 3,000 clips

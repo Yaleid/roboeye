@@ -1,0 +1,31 @@
+field,method,n,acc,kappa,kappa_lo,kappa_hi,bal_acc,note
+lighting,vlm_32b,299.0,0.943,0.557,0.322,0.742,0.733,
+lighting,vlm_4b,299.0,0.94,0.52,0.274,0.707,0.713,
+lighting,lora_4b,299.0,0.953,0.684,0.471,0.836,0.829,
+lighting,clip_raw,299.0,0.94,0.52,0.268,0.711,0.713,
+lighting,clip_centered,299.0,0.632,0.2,0.118,0.298,0.799,
+lighting,majority,299.0,0.916,0.0,0.0,0.0,0.5,
+table_appearance,vlm_32b,299.0,0.796,0.665,0.564,0.751,0.795,
+table_appearance,vlm_4b,299.0,0.866,0.779,0.704,0.852,0.843,
+table_appearance,lora_4b,299.0,0.823,0.712,0.618,0.8,0.814,
+table_appearance,clip_raw,299.0,0.465,0.117,0.032,0.207,0.411,
+table_appearance,clip_centered,299.0,0.435,0.166,0.072,0.257,0.454,
+table_appearance,majority,299.0,0.505,0.0,0.0,0.0,0.333,
+distractors,vlm_32b,294.0,0.687,0.524,0.44,0.604,0.689,
+distractors,vlm_4b,294.0,0.503,0.292,0.202,0.377,0.558,
+distractors,lora_4b,294.0,0.663,0.484,0.392,0.568,0.657,
+distractors,clip_raw,294.0,0.374,0.127,0.068,0.178,0.43,
+distractors,clip_centered,294.0,0.418,0.144,0.051,0.232,0.421,
+distractors,majority,294.0,0.435,0.0,0.0,0.0,0.333,
+target_placement,vlm_32b,298.0,0.812,0.26,0.084,0.416,0.636,
+target_placement,vlm_4b,298.0,0.846,0.13,-0.01,0.295,0.462,
+target_placement,lora_4b,298.0,0.752,0.177,0.061,0.286,0.506,
+target_placement,clip_raw,298.0,0.893,0.154,0.004,0.301,0.452,
+target_placement,clip_centered,298.0,0.416,0.042,-0.006,0.1,0.525,
+target_placement,majority,298.0,0.94,0.0,0.0,0.0,0.333,
+elevation,objective,,,,,,,元数据（相机外参 / 机器人状态），精确
+elevation,vlm_32b,,,,,,,与元数据的相关只有 0.066，不可用
+elevation,clip_centered,,,,,,,与元数据的相关只有 0.047，不可用
+reach,objective,,,,,,,元数据（相机外参 / 机器人状态），精确
+reach,vlm_32b,,,,,,,与元数据的相关只有 0.065，不可用
+reach,clip_centered,,,,,,,与元数据的相关只有 0.043，不可用

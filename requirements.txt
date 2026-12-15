@@ -1,0 +1,10 @@
+# Demo, CPU reproduction and tests (Python 3.10+). No GPU, no API keys.
+streamlit>=1.46
+pandas>=2.0
+pyarrow>=14
+numpy>=1.24
+altair>=5
+pyyaml>=6
+tabulate>=0.9        # markdown tables in experiments/reproduce.py
+scipy>=1.11          # tests only (reference binomial / Benjamini-Hochberg)
+pytest>=8

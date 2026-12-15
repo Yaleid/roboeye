@@ -1,0 +1,31 @@
+{
+ "gaps_original_vlm_32b":7,
+ "categories_original_vlm_32b":{
+  "site_caused":3,
+  "not_enough_evidence":2,
+  "implied_by_task":1,
+  "not_explained_by_site":1
+ },
+ "content_gaps_vlm_32b":4,
+ "shared_with_vlm_32b_vlm_32b":4,
+ "content_gaps_lora_4b":3,
+ "shared_with_vlm_32b_lora_4b":3,
+ "content_gaps_clip_centered":3,
+ "shared_with_vlm_32b_clip_centered":0,
+ "original_gaps_still_gaps_at_new_sites":0,
+ "original_gaps_testable_at_new_sites":6,
+ "gaps_A":7,
+ "gaps_B":1,
+ "shared_A_B":0,
+ "A_gaps_filled_by_merge":7,
+ "gaps_after_merge":6,
+ "kappa_lighting_vlm_32b":0.605,
+ "kappa_lighting_lora_4b":0.684,
+ "kappa_lighting_clip_centered":0.227,
+ "kappa_table_appearance_vlm_32b":0.667,
+ "kappa_table_appearance_lora_4b":0.71,
+ "kappa_table_appearance_clip_centered":0.175,
+ "kappa_distractors_vlm_32b":0.482,
+ "kappa_distractors_lora_4b":0.445,
+ "kappa_distractors_clip_centered":0.142
+}
