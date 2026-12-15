@@ -208,7 +208,7 @@ raw accuracy.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=3.1cm, font=\footnotesize},
+  box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.95cm, font=\footnotesize},
   srcb/.style={box, fill=blue!6},
   stp/.style={box, fill=orange!10},
   outb/.style={box, fill=green!8},
@@ -260,8 +260,9 @@ Reach & metadata & horizontal gripper--base distance at first grasp: near $<0.45
 
 \subsection{Labelers}
 \label{sec:labelers}
-\textbf{VLMs.} We use Qwen3-VL~\cite{qwen3vl} at 32B (FP8, two A100s), 8B and
-4B, served with vLLM. For content, each clip is represented by four frames of
+\textbf{VLMs.} We use Qwen3-VL~\cite{qwen3vl} in three sizes
+(Qwen3-VL-32B-Instruct-FP8 on two A100s, Qwen3-VL-8B-Instruct,
+Qwen3-VL-4B-Instruct), served with vLLM. For content, each clip is represented by four frames of
 the exterior camera at 5, 35, 65 and 95\% of its length; the prompt contains
 the same level definitions as the human labeling page, and the model is not
 shown the instruction. Lighting is asked in a separate call on the first frame,
@@ -462,7 +463,10 @@ false-alarm rate (CLIP threshold tuned on the test set, i.e.\ its best case).}
 \label{fig:acc}
 \end{figure}
 
-Table~\ref{tab:acc} and Fig.~\ref{fig:acc} show the main comparison.
+Table~\ref{tab:acc} and Fig.~\ref{fig:acc} show the main comparison. Scene-bootstrap 95\% CIs for $\kappa$: table 32B
+[0.57, 0.76], LoRA [0.62, 0.78], CLIP [0.07, 0.26]; clutter 32B [0.44, 0.60],
+LoRA [0.39, 0.57], CLIP [0.05, 0.23]; lighting 32B [0.30, 0.75], LoRA
+[0.48, 0.84]. The wide lighting intervals reflect the 25 dark clips.
 \textbf{Content.} On table appearance and clutter, all VLMs clearly beat CLIP,
 whose balanced accuracy (0.41--0.45) is close to chance (0.33); the
 scene-bootstrap intervals do not overlap. \textbf{Lighting.} CLIP ranks dark
@@ -849,18 +853,11 @@ geometry. A distilled 4B model makes this affordable at dataset scale, and the
 replication at new sites shows that the gaps found are real properties of a
 collection that additional, targeted data can fill.
 
-\section*{Team Contributions}
-\todo{confirm} Yifei Ma: data pipeline, VLM labeling and prompts, human300
-labeling and evaluation, LoRA distillation, gap analysis, removal experiment,
-new-site replication, explorer. Lingwei Li: task parsing and task families,
-CLIP clustering and zero-shot baselines, CLIP--VLM hybrid, presentation and
-report.
-
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
 \appendix
-\section*{Appendix A: Lighting prompt}
+\section*{Appendix: Lighting prompt}
 Used on the first frame (5\% into the clip); \texttt{too\_bright\_or\_glare}
 is merged into \texttt{normal}. The main content prompt and both JSON schemas
 are in \url{docs/prompts.md}.
@@ -888,18 +885,5 @@ If you cannot tell, choose "unclear".
 Return only the JSON object.
 \end{verbatim}
 \end{small}
-
-\section*{Appendix B: Reproducing the results}
-\begin{small}
-\begin{verbatim}
-git clone https://github.com/Yaleid/roboeye.git && cd roboeye
-pip install -r requirements.txt
-pytest                            # 54 tests, about 30 s
-python experiments/reproduce.py   # gap results -> results/repro/
-streamlit run demo/app.py         # explorer at http://localhost:8501
-\end{verbatim}
-\end{small}
-No GPU, API key or download is needed for these steps; the GPU\linebreak[3] labeling
-pipeline is documented in \url{docs/REPRODUCE.md}.
 
 \end{document}
