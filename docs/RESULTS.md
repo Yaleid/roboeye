@@ -1,7 +1,8 @@
 # Results
 
-Every number below comes from a file in `results/` (named in each section). The gap results can be regenerated on
-a CPU with `python experiments/reproduce.py`. A longer working version, in Chinese, is in
+Every number below comes from a file in `results/` (named in each section). On a CPU, `python experiments/reproduce.py`
+regenerates the gap results (§3-5) and `python experiments/eval_human_labels.py` the main-prompt accuracy, the
+frame ablation and the stability check (§1). A longer working version, in Chinese, is in
 `docs/archive/results_summary_zh.md`.
 
 **Setup.** DROID subset: 3,250 clips (3,000 with task instructions + 250 failures) from 6 sites, 432 scenes,

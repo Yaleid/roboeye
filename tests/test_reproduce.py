@@ -85,3 +85,19 @@ def test_make_figures_writes_four_pngs(tmp_path):
     assert names == ["figA_accuracy_human300.png", "figB_removal_experiment.png",
                      "figC_gap_replication.png", "figD_lora_vs_32b.png"]
     assert all((tmp_path / n).stat().st_size > 20_000 for n in names)
+
+
+def test_human_eval_matches_cluster_evaluation(tmp_path):
+    """Kappas recomputed on a CPU from data/labels/ equal results/human300/eval_human300.md (cluster run)."""
+    import eval_human_labels
+    r = eval_human_labels.run(ROOT, tmp_path, n_boot=20)
+    expected = {  # system | field -> kappa in eval_human300.md ("32B v1 f4", "8B v1 f4", "4B v1 f4", LoRA seeds)
+        "Qwen3-VL-32B-Instruct-FP8__f4|table_appearance": 0.665, "Qwen3-VL-32B-Instruct-FP8__f4|distractors": 0.524,
+        "Qwen3-VL-8B-Instruct__f4|table_appearance": 0.533, "Qwen3-VL-4B-Instruct__f4|distractors": 0.289,
+        "Qwen3-VL-4B-lora-v1__f4|table_appearance": 0.707, "Qwen3-VL-4B-lora-v1s2__f4|distractors": 0.485,
+    }
+    for k, v in expected.items():
+        assert r[k]["kappa"] == pytest.approx(v, abs=1e-3), k
+    assert r["Qwen3-VL-32B-Instruct-FP8__f1|target_placement|acc"] == pytest.approx(0.144, abs=1e-3)  # 1 frame fails
+    assert r["Qwen3-VL-32B-Instruct-FP8|rerun|table_appearance"] == pytest.approx(0.997, abs=1e-3)
+    assert (tmp_path / "human_eval.md").exists()

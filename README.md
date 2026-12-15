@@ -21,9 +21,10 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 streamlit run demo/app.py            # the demo, opens http://localhost:8501
-pytest                               # 55 unit, integration and demo smoke tests (~30 s)
+pytest                               # 56 unit, integration and demo smoke tests (~30 s)
 python experiments/reproduce.py      # regenerates the main gap results into results/repro/
 python experiments/make_figures.py   # regenerates the four main figures into results/figures/
+python experiments/eval_human_labels.py   # re-scores the VLM labels against the 300 human labels
 ```
 
 No GPU, API key or download is needed: the label tables and a thumbnail sample ship in `demo/data/`.
@@ -53,7 +54,7 @@ Full numbers, ablations, failure cases and limitations: **[docs/RESULTS.md](docs
 | --- | --- |
 | [`src/roboeye/`](src/roboeye) | Shared core logic: condition schema, data loading and validation, the gap rule, agreement metrics |
 | [`demo/`](demo) | Streamlit app (UI only, calls `src/roboeye`), shipped data bundle, `sample_inputs.json` |
-| [`experiments/`](experiments) | CPU reproduction: `reproduce.py` (gap analysis from the shipped labels), `make_figures.py` (the four main figures from the result files) |
+| [`experiments/`](experiments) | CPU reproduction: `reproduce.py` (gap analysis from the shipped labels), `eval_human_labels.py` (accuracy vs human labels, frame ablation, stability), `make_figures.py` (the four main figures) |
 | [`configs/gaps.yaml`](configs/gaps.yaml) | Gap rule, labeling settings, model versions |
 | [`tests/`](tests) | Unit tests (gap rule, I/O), integration tests (vs cluster outputs and reported numbers), demo smoke tests |
 | [`scripts/`](scripts) | Full cluster pipeline (frame extraction, VLM labeling, human eval, CLIP, LoRA, removal test, new sites), indexed by stage in [`scripts/README.md`](scripts/README.md) |

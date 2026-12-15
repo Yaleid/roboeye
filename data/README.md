@@ -26,6 +26,7 @@ A Hugging Face read token is enough (`HF_TOKEN` in `.env`, see `.env.example`).
 | `human300_ids.parquet` | the 300 human-labeled clips | `scripts/select_human300.py` |
 | `dev_ids.parquet` | prompt-development clips (disjoint from human300) | `scripts/make_devset.py` |
 | `manifest_cosmos.parquet`, `ids_cosmos_new.parquet`, `cosmos_droid_map.parquet`, `manifest_new.parquet` | new-site clips and their mapping to DROID | `scripts/cosmos_*.py`, `scripts/make_manifest_new.py` |
+| `labels/vlm_labels_v1.parquet` | parsed answers of every main-prompt labeling run (32B / 8B / 4B × 1/2/4/7 frames, LoRA seed 1, seed 2, hidden scenes, new-site runs, reruns): 19 runs, 55,550 rows | `scripts/compact_labels.py` from `results/labels/v1/*.jsonl` |
 | `frames_preview*.jpg` | example frames | — |
 
 ## Sampling

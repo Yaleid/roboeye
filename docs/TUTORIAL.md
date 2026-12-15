@@ -32,7 +32,7 @@ Check the install:
 pytest
 ```
 
-Expected: `55 passed` in about 30 seconds. The tests cover the gap rule (unit), data validation and error
+Expected: `56 passed` in under a minute. The tests cover the gap rule (unit), data validation and error
 messages (unit), agreement with the cluster's outputs and with the reported numbers (integration), and the
 web app rendering every tab in both languages (demo smoke tests).
 
@@ -100,6 +100,15 @@ python experiments/make_figures.py
 
 Expected: `wrote 4 figures to .../results/figures`. The figures (human-label accuracy, removal test, replication at
 the new sites, LoRA vs 32B) are drawn from the result files listed in the script's docstring.
+
+```bash
+python experiments/eval_human_labels.py
+```
+
+Expected: `wrote .../results/repro/human_eval.md` and, for example, `kappa 0.665` for 32B on table appearance
+(about 20 s). It re-scores every main-prompt run (32B / 8B / 4B, LoRA seeds, hidden-scene LoRA) against the 300
+human labels with scene-bootstrap CIs, and also reproduces the frame-count ablation and run-to-run stability. The
+point estimates equal the cluster's `results/human300/eval_human300.md`.
 
 ## 6. Use your own data
 
