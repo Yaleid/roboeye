@@ -81,7 +81,7 @@ Full numbers, ablations, failure cases and limitations: **[docs/RESULTS.md](docs
 | [`results/`](results) | All experiment outputs; index in [`results/README.md`](results/README.md) |
 | [`data/`](data) | Clip manifests and task tables; access and preprocessing in [`data/README.md`](data/README.md) |
 | [`docs/`](docs) | [Tutorial](docs/TUTORIAL.md) · [Architecture](docs/ARCHITECTURE.md) · [Reproduce the pipeline](docs/REPRODUCE.md) · [Results](docs/RESULTS.md) · [Prompts](docs/prompts.md) · [TA feedback](docs/TA_FEEDBACK.md) |
-| [`report/`](report) | Presentation slides (PDF and PPTX with speaker notes) |
+| [`report/`](report) | Final written report (PDF and LaTeX source with figures) and presentation slides (PDF and PPTX with speaker notes) |
 
 ## How it works (one paragraph)
 
