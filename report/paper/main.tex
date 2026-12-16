@@ -1,0 +1,945 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\graphicspath{{figs/}}
+
+\begin{document}
+
+\title{RoboEye: Finding the Conditions a Robot Dataset Barely Covers}
+
+\author{\IEEEauthorblockN{Yifei Ma (ym3633) \quad Lingwei Li (ll6083)}
+\IEEEauthorblockA{CSCI-GA 3033-091 Intro to LLM-based Generative AI Systems, New York University, Fall 2026\\
+Code: \url{https://github.com/Yaleid/roboeye}}}
+
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Robot manipulation datasets record which task each clip shows, but not the
+conditions it was recorded under, such as lighting, table appearance, clutter
+or camera viewpoint. A dataset can therefore contain a task many times yet
+almost never under a given condition. RoboEye labels the conditions of every
+clip, crosses them with task families, flags task\,$\times$\,condition cells
+with far fewer clips than expected (gaps), and uses collection metadata to
+explain each gap. We ask whether condition labels from vision-language models
+(VLMs) find these gaps more reliably than CLIP. On 3,250 DROID clips from six
+sites, against 300 blind human labels, Qwen3-VL-32B reaches Cohen's $\kappa$
+of 0.67 on table appearance and 0.52 on clutter, while CLIP stays at or below
+0.17. No image-based method judges camera viewpoint or reach, so we take them
+from robot metadata. A LoRA-distilled 4B model matches the 32B teacher at about
+one seventh of the GPU cost, and in a controlled removal experiment its labels
+recover 79\% of deleted table cells, versus at most 5\% for CLIP. None of the
+seven gaps found at the original sites persists at six new sites, and merging
+the two samples fills all of them.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+
+Large robot datasets such as DROID~\cite{khazatsky2024droid} and Open
+X-Embodiment~\cite{oxe2024} are expanding rapidly in hours of data, task
+variety and collection sites. However, greater scale does not mean complete
+coverage. Each clip comes with a natural-language instruction (e.g.\ ``open the
+drawer'') that describes what the robot did, but not the conditions under which
+it did it. In our DROID subset there are over a hundred ``open'' clips and
+hundreds of clips filmed from a high viewpoint, yet only \textbf{one} clip
+satisfies both, whereas 11.4 would be expected if the two attributes were
+independent. A policy trained on this data has almost never seen this
+combination, and a team planning its next collection cannot find the gap by
+reading instructions or browsing clips one by one.
+
+Existing tools offer only partial solutions. Embedding viewers (such as
+FiftyOne on Open X-Embodiment~\cite{voxel51oxe}) reveal clusters but cannot
+point to a specific missing \emph{combination}; instruction
+statistics~\cite{oxe2024} contain no conditions at all; data attribution
+methods such as CUPID~\cite{agia2025cupid} need a trained policy first; and
+metadata, while precise, carries no information about lighting, table or
+clutter. We therefore need a condition label for every clip.
+
+\textbf{Research questions.} These are the questions of our final proposal,
+unchanged after the TA discussion (Sec.~\ref{sec:ta}).
+\begin{itemize}
+\item \textbf{Main question.} Can condition labels extracted by a VLM find
+condition-level coverage gaps more reliably than CLIP embeddings, the standard
+tool for dataset exploration?
+\item \textbf{RQ(a).} Can a small VLM distilled with LoRA approach a large VLM
+at a lower cost?
+\end{itemize}
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item A three-step pipeline (label $\rightarrow$ count $\rightarrow$ explain)
+that turns per-clip condition labels into a ranked list of
+task\,$\times$\,condition gaps, each traced to evidence and to a cause
+(not explained by site, site-caused, implied by the task, or not enough
+evidence) with a recommended action.
+\item A per-condition-type tool choice backed by experiments: VLMs for content
+(table, clutter), a separate VLM call for lighting, and metadata for geometry
+(viewpoint, reach).
+\item A human-labeled evaluation set (human300) and a controlled removal
+experiment showing that the choice of labeler changes the gap list
+completely, and that VLM labels agree with human labels far better than CLIP
+labels.
+\item A LoRA-distilled 4B labeler that matches the 32B teacher at
+$\sim$6.7$\times$ lower GPU cost, robust across seeds, unseen scenes and new
+sites.
+\item A replication on 3,000 clips from six new sites and an interactive
+explorer for deciding what to collect next.
+\end{enumerate}
+
+\textbf{Intended users.} The users are dataset maintainers and robot-learning
+teams deciding what to collect next. They need an answer per
+task\,$\times$\,condition cell rather than a visualization, cannot label
+thousands of clips by hand, and need labeling cheap enough to run on a whole
+dataset; the analysis after labeling should run offline on a laptop.
+
+\textbf{Success criteria and scope.} We consider the main question answered
+positively if VLM labels agree with human labels clearly better than CLIP
+labels (non-overlapping confidence intervals) \emph{and} recover more of the
+gaps created by deliberately removing data. RQ(a) is achieved if the 4B
+student, evaluated against human labels, stays close to the teacher at a lower
+cost. The minimum outcome was a gap matrix validated on one dataset; the
+replication at new sites, the CLIP--VLM hybrid and the explorer were
+extensions. The study covers table-top manipulation clips from DROID, five
+condition fields, and users who curate or plan robot data collection. It does
+not include training policies on newly collected data, other robot datasets,
+or a formal user study.
+
+\textbf{Abbreviations.} VLM: vision-language model; CLIP: Contrastive
+Language--Image Pre-training~\cite{radford2021clip}; LoRA: low-rank
+adaptation~\cite{hu2022lora}; O/E: observed/expected count; BH:
+Benjamini--Hochberg; AUC: area under the ROC curve; AMI: adjusted mutual
+information.
+
+% =====================================================================
+\section{Related Work and Background}
+
+\textbf{Large robot datasets and how they are described.}
+DROID~\cite{khazatsky2024droid} contains 76k teleoperated trajectories
+collected in many buildings and records instructions, camera extrinsics and
+robot state. Open X-Embodiment~\cite{oxe2024} aggregates datasets from many
+labs and uses a language model to extract skills and objects from
+instructions; BridgeData V2~\cite{walke2023bridgedata} further distinguishes
+tasks from skills. These descriptions are cheap and precise, but they operate
+at the \emph{task level}: they implicitly assume that the instruction text
+captures what matters about a clip. Visual conditions such as lighting or
+clutter almost never appear in instructions, so a task-level summary cannot
+reveal a condition-level gap. We retain the task dimension (adopting DROID's
+verb-merging practice) and add a condition dimension.
+
+\textbf{Embedding-based exploration.} A common practical alternative is to
+embed frames with CLIP~\cite{radford2021clip} and explore them through
+clustering or a UMAP map, as FiftyOne does for Open
+X-Embodiment~\cite{voxel51oxe}. Its advantage is that no label schema is
+required. It relies on the assumption that the main axes of the embedding
+correspond to the factors a user cares about, which is not guaranteed, and its
+output is a picture rather than a count for each task\,$\times$\,condition
+cell. CLIP also supports zero-shot labeling by comparing an image embedding
+with text prompts, which makes it a low-cost condition labeler. We therefore
+use CLIP clustering and CLIP zero-shot labeling as baselines, implemented
+following their original recipes, and test the above assumption empirically
+(Sec.~\ref{sec:results}).
+
+\textbf{Policy-based data curation.} Influence-based methods such as
+CUPID~\cite{agia2025cupid} estimate the effect of each demonstration on a
+trained policy. They are grounded in downstream performance, but they
+presuppose a trained policy and real rollouts, and they can only rank
+\emph{existing} data rather than name what is \emph{absent}. Our work targets
+an earlier stage: deciding what to collect before a policy exists.
+Documentation practices such as datasheets~\cite{gebru2021datasheets}
+recommend recording the conditions of data collection, but robot datasets
+rarely do so at the level of individual clips. RoboEye can be viewed as a way
+to complete this documentation after the fact.
+
+\textbf{VLMs as annotators.} Instruction-tuned VLMs such as
+Qwen3-VL~\cite{qwen3vl} can answer open-ended questions about images, so
+instead of training a dedicated classifier we can write a condition schema
+into a prompt. Their limitations are known in general terms (sensitivity to
+prompt wording, weak metric spatial reasoning, cost), but they are rarely
+evaluated against human labels attribute by attribute. This led to two design
+choices: we validate every field against human labels or physical metadata
+before using it, and we drop the VLM for fields where it proves inadequate
+(geometry).
+
+\textbf{Distillation.} Knowledge distillation~\cite{hinton2015distilling}
+trains a small student model on the outputs of a large teacher model.
+LoRA~\cite{hu2022lora} freezes the pretrained weights and learns low-rank
+updates $\Delta W = BA$ with $B\in\mathbb{R}^{d\times r}$,
+$A\in\mathbb{R}^{r\times k}$ and $r\ll\min(d,k)$, which makes fine-tuning a 4B
+VLM on a single GPU feasible. We use it to reduce cost, the main practical
+barrier to labeling a dataset with hundreds of hours of video.
+
+\begin{table}[t]
+\centering
+\caption{Existing approaches to finding coverage gaps and what each lacks.}
+\label{tab:rw}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{1.75cm}p{1.1cm}p{1.1cm}p{0.95cm}p{1.65cm}@{}}
+\toprule
+Approach & Cond.? & Cell counts? & Policy? & Main limitation \\
+\midrule
+Instruction stats~\cite{oxe2024} & no & task only & no & no visual conditions \\
+CLIP map / clusters~\cite{voxel51oxe} & implicit & no & no & axes may reflect site \\
+CLIP zero-shot~\cite{radford2021clip} & yes & yes & no & reliability unknown \\
+Influence (CUPID)~\cite{agia2025cupid} & no & no & yes & ranks existing data \\
+Metadata & geometry only & yes & no & no content/lighting \\
+\textbf{RoboEye} & yes & yes & no & labeler must be validated \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As Table~\ref{tab:rw} shows, none of the existing approaches both covers
+visual conditions and produces counts for every task\,$\times$\,condition cell
+without a trained policy.
+
+\textbf{Measuring agreement.} Because condition classes are imbalanced (e.g.\
+92\% of human300 clips are normally lit), we use Cohen's
+$\kappa=(p_o-p_e)/(1-p_e)$~\cite{cohen1960kappa}, which corrects the observed
+agreement $p_o$ for agreement expected by chance $p_e$, together with balanced
+accuracy instead of raw accuracy.
+
+% =====================================================================
+\section{Method}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.95cm, font=\footnotesize},
+  srcb/.style={box, fill=blue!6},
+  stp/.style={box, fill=orange!10},
+  outb/.style={box, fill=green!8},
+  >={Stealth}, node distance=0.45cm and 0.55cm]
+\node[srcb] (data) {DROID clips\\4 frames + instruction\\+ camera/robot metadata};
+\node[stp, right=of data, yshift=1.2cm] (lab) {\textbf{1. Label conditions}\\content: VLM (32B / LoRA 4B)\\lighting: separate VLM call\\geometry: metadata};
+\node[stp, right=of data, yshift=-1.2cm] (task) {\textbf{Task families}\\spaCy verb parsing\\+ DROID-style merge};
+\node[stp, right=3.9cm of data] (count) {\textbf{2. Count}\\observed vs.\ expected\\per task $\times$ condition\\BH-corrected};
+\node[stp, right=of count] (explain) {\textbf{3. Explain}\\site-stratified expected\\4 verdicts, e.g.\ site-caused\\+ recommended action};
+\node[outb, right=of explain] (outn) {Gap list + evidence\\+ what to collect\\(explorer UI)};
+\draw[->] (data) -- (lab); \draw[->] (data) -- (task);
+\draw[->] (lab) -- (count); \draw[->] (task) -- (count);
+\draw[->] (count) -- (explain); \draw[->] (explain) -- (outn);
+\end{tikzpicture}
+\caption{RoboEye pipeline. Each condition type uses the tool that our
+experiments found reliable for it (Sec.~\ref{sec:labelers}).}
+\label{fig:pipeline}
+\end{figure*}
+
+Fig.~\ref{fig:pipeline} summarises the pipeline. A \emph{gap} is a missing
+combination, so every clip needs both a task and a condition label.
+
+\subsection{Condition fields}
+We define five condition fields that matter for manipulation and can be judged
+from the frames or computed from metadata (Table~\ref{tab:fields}). Each field
+has an \texttt{unclear} option. If one level of a field accounts for more than
+90\% of the clips, the field is excluded from the gap matrix because it has no
+discriminative power (for instance, \emph{target placement} is 94\% ``on
+surface'' in human300 and was therefore demoted to an auxiliary field). The
+lighting level ``too bright / glare'' was removed because it did not occur in
+any of the 45 manually inspected clips.
+
+\begin{table}[t]
+\centering
+\caption{Condition fields and their sources.}
+\label{tab:fields}
+\footnotesize
+\begin{tabular}{@{}p{1.45cm}p{1.6cm}p{4.3cm}@{}}
+\toprule
+Field & Source & Levels / rule \\
+\midrule
+Lighting & VLM, own call & too dark / normal (judge only table and objects) \\
+Table appearance & VLM & plain light / plain dark / textured or patterned \\
+Clutter & VLM & few (0--2) / some (3--6) / many (7+) movable non-target objects in frame 1 \\
+Viewpoint & metadata & camera pitch: low $<10^\circ\le$ typical $\le 40^\circ<$ high (10th/90th pct.) \\
+Reach & metadata & horizontal gripper--base distance at first grasp: near $<0.45$\,m, far $>0.72$\,m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Labelers}
+\label{sec:labelers}
+\textbf{VLMs.} We use Qwen3-VL~\cite{qwen3vl} in three sizes
+(Qwen3-VL-32B-Instruct-FP8 on two A100 GPUs, Qwen3-VL-8B-Instruct and
+Qwen3-VL-4B-Instruct), served with vLLM. For content, each clip is represented
+by four frames from the exterior camera, taken at 5, 35, 65 and 95\% of its
+length. The prompt uses the same level definitions as the human labeling page,
+and the model is not shown the task instruction. Lighting is assessed in a
+separate call on the first frame: the model first writes a short observation
+and then gives its judgment, which catches far more ``too dark'' clips than
+asking within the joint prompt. Outputs are decoded against a JSON schema
+(structured output) at temperature 0; invalid or \texttt{unclear} answers are
+treated as missing rather than guessed. The prompts were tuned only on a
+400-clip development set and frozen before the human labels were collected;
+the full prompts are in the repository
+(\url{https://github.com/Yaleid/roboeye/blob/main/docs/prompts.md}).
+
+\textbf{Distilled 4B (LoRA).} To address RQ(a), we fine-tune Qwen3-VL-4B with
+LoRA using ms-swift~\cite{swift} (rank 16, 33M trainable parameters, about
+0.74\% of the total), on labels produced by the 32B model for about 2,900
+clips. Training runs for one epoch (662 steps, 58 minutes on one A100, 22.5\,GB
+peak memory). The data are split by scene, clips with too-dark lighting are
+oversampled 3$\times$, and human300 is excluded from training. The objective is
+the standard next-token cross-entropy on the teacher's JSON answer given the
+same frames and prompt, i.e.\ sequence-level distillation from the teacher's
+hard labels. Validation loss fell from 0.185 to 0.141. We keep the final
+checkpoint and performed no hyperparameter tuning on human300. Software:
+PyTorch 2.13, Transformers 5.22.2, ms-swift 4.6.1 and PEFT 0.20.
+
+\textbf{Metadata for geometry.} Viewpoint is defined by the pitch angle from
+the camera extrinsics, and reach by the horizontal distance between the end
+effector and the robot base at the moment the gripper first closes. Bin edges
+are the 10th and 90th percentiles over all clips.
+
+\textbf{CLIP baselines.} We follow the CLIP zero-shot
+recipe~\cite{radford2021clip} with the OpenCLIP~\cite{ilharco2021openclip}
+\texttt{ViT-L-14-quickgelu} model (OpenAI weights). We average the embeddings
+of the four frames and score them against 17 condition descriptions, each in 3
+phrasings. Two scoring rules were fixed before looking at the results:
+\emph{raw} (take the highest score) and \emph{centered} (subtract each
+description's mean score over all clips, a common zero-shot calibration). For
+clustering, we follow the FiftyOne workflow~\cite{voxel51oxe} and run
+$k$-means on the CLIP embeddings, choosing $k$ from \{5, 10, 15, 20\} by
+silhouette score. To make sure the baselines were not made deliberately weak,
+they were implemented by the team member who did not design the VLM pipeline.
+
+\textbf{Instruction-only baseline.} Task statistics computed from instructions
+alone, as in dataset documentation, which can only reveal imbalance at the task
+level.
+
+\subsection{Prompt development and tool selection}
+\label{sec:prompts}
+Rather than training condition classifiers from scratch, we iterated on prompts
+and frame counts, using decision rules written \emph{before} each experiment.
+All iteration used a 400-clip development set (stratified by the objective
+metrics, at most one clip per scene, and disjoint from human300). For a
+geometric field, a prompt variant was accepted only if its Spearman correlation
+with the physical metadata was $\ge 0.3$ with a confidence-interval lower bound
+$>0$, and at least one extreme level reached recall $\ge0.3$ and precision
+$\ge0.5$; otherwise the VLM would not be used for that field. For the number of
+frames, we chose the smallest $N$ whose dynamic fields were within 0.05 of the
+best configuration. Table~\ref{tab:prompts} lists the main variants.
+
+\begin{table}[t]
+\centering
+\caption{Prompt iteration on the development set (examples). Geometry: Spearman
+correlation with metadata; lighting: too-dark recall / precision on 45
+blind-checked clips (12 dark).}
+\label{tab:prompts}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Field & Variant & Model & Result \\
+\midrule
+Viewpoint & full prompt & 8B/32B & 96--99\% ``oblique'', $\rho\approx0$ \\
+ & ask view only & 8B & 100\% ``oblique'' \\
+ & relative definition & 8B & 100\% ``high'' \\
+ & estimate angle & 8B / 32B & $\rho$ 0.36 / 0.20 \\
+Reach & full prompt & 8B / 32B & $\rho$ 0.12 / 0.16 \\
+ & describe arm first & 8B & $\rho$ $-0.02$ \\
+ & estimate distance & 8B / 32B & $\rho$ 0.15 / 0.06 \\
+Lighting & full prompt & 32B & 0.42 / 1.00 \\
+ & separate call & 32B & 0.67 / 0.89 \\
+ & \textbf{separate + describe} & 32B & \textbf{0.83 / 0.91} \\
+ & separate + describe & 8B & 0.50 / 0.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No geometric variant passed the screening (angle estimation by the 8B model
+reached $\rho=0.36$ but failed the precision rule). The answers followed the
+wording of the definition rather than the image content: the same frames were
+labeled ``all oblique'' under one definition and ``all high'' under another.
+In addition, the arm is often out of frame when it is fully extended. Geometry
+therefore uses metadata directly. For lighting, the reliable effects were
+asking in a separate call and using the larger model; the three separate-call
+variants differ by only 1--2 clips.
+
+\subsection{Borrowed components and our contributions}
+We reuse publicly available models and methods: the Qwen3-VL and CLIP weights,
+the CLIP zero-shot and FiftyOne-style clustering recipes, LoRA via ms-swift,
+spaCy dependency parsing, DROID's practice of merging synonymous verbs, and
+standard statistics (Cohen's $\kappa$, BH correction, bootstrap). Our
+contributions are the condition schema and its validation, the choice of tool
+for each condition type, the gap rule with its site-stratified explanation,
+the human300 set, the removal and reversed-reference experiments, the distilled
+labeler, the replication at new sites with recovered metadata, and the
+explorer.
+
+\subsection{Task families}
+We use spaCy~\cite{honnibal2020spacy} dependency parsing to split each
+instruction into a verb and an object, which yields 680 fine-grained tasks.
+Following DROID's practice of merging synonymous verbs~\cite{khazatsky2024droid},
+we group them into 17 task families, with the mapping fixed before looking at
+any gap results. Twelve families have at least 30 clips each and together
+cover 2,931 clips.
+
+\subsection{Gap detection and explanation}
+For task $t$ and condition level $c$, the expected count is
+$E_{t,c} = n_t \cdot p_c$, where $n_t$ is the number of clips of task $t$ and
+$p_c$ the share of level $c$ in the whole dataset. A cell is a \emph{candidate
+gap} if $E_{t,c}\ge 5$ and $O_{t,c}/E_{t,c} < 0.25$, where $O_{t,c}$ is the
+observed count. For all 167 cells with $E\ge5$ we run a one-sided binomial
+test, $P(X\le O_{t,c})$ with $X\sim\mathrm{Bin}(n_t,p_c)$, followed by
+Benjamini--Hochberg correction~\cite{benjamini1995fdr}.
+
+To explain a gap, we recompute the expected count stratified by collection
+site, $E^{\text{site}}_{t,c} = \sum_s n_{t,s}\,p_{c|s}$. Each candidate then
+receives one of four verdicts, applied in order: \emph{implied by task} if the task itself rules the condition out (our list
+has a single entry, stack $\times$ few clutter, since stacking needs several
+objects); \emph{not enough evidence} if $q\ge0.05$;
+\emph{site-caused} if $O/E^{\text{site}}\ge0.25$, meaning that the sites that
+recorded the task simply lack the condition (action: collect at a site where
+the condition is common); otherwise \emph{not explained by site}, meaning that
+every site lacks it (action: collect it on purpose). The rule and its
+parameters were fixed before looking at gap results and are stored in a
+configuration file, which the tests check against the library defaults. The
+independence model behind $E_{t,c}$ is deliberately simple: a low ratio only
+means ``fewer clips than if condition and task were unrelated'', not ``fewer
+clips than a policy needs''. Sec.~\ref{sec:ta} relates this step to the TA's
+feedback.
+
+% =====================================================================
+\section{Data and Evaluation Setup}
+
+\textbf{Clips.} We sample 3,250 DROID clips: 500 random clips with instructions
+from each of the six sites with the most instructed clips (TRI, KAIST, Gates,
+BAIR, Autolab and 403 Fairmont), plus 250 failure clips without instructions,
+which are excluded from the gap matrix. This amounts to 15.1 hours of video and
+432 distinct scenes (site + camera position). Because every site contributes
+the same number of clips, the gap statistics describe this sample, not DROID's
+natural distribution. All data come from DROID, released under CC BY 4.0, and
+we use only publicly available data. The clips show lab interiors and
+occasionally people; we redistribute no frames beyond those already in the
+public dataset and collect no personal data.
+
+\textbf{Data separation.} Three disjoint sets of clips drive our decisions: the
+development set (prompt and frame choices), the LoRA training set (32B labels,
+split by scene into training and validation), and human300 (reserved for the
+final evaluation and never used for tuning).
+
+\textbf{New sites.} After the original 360p mirror went offline, we switched to
+\texttt{nvidia/Cosmos3-DROID}~\cite{cosmosdroid}, which has the same
+640$\times$360 resolution (on 40 overlapping clips the mean per-pixel
+difference is 2.2/255). We draw 500 clips from each of six further sites (3,000
+clips) and recover their camera and robot metadata from
+\texttt{lerobot/droid\_1.0.1}~\cite{lerobotdroid} by matching clip length and
+instruction text (2,996 of 3,040 clips matched; 38 of the 40 overlapping clips
+passed verification).
+
+\textbf{Human labels (human300).} One team member blind-labeled 300 clips from
+195 scenes on four fields, with no overlap with the development or training
+sets. The human labels are distributed as follows: lighting 275 normal / 25 too
+dark; table 152 plain light / 101 textured / 47 plain dark; clutter 128 many /
+97 some / 70 few.
+
+\textbf{Metrics.} We report Cohen's $\kappa$~\cite{cohen1960kappa} and balanced
+accuracy, since plain accuracy can be misleading under class imbalance. For
+lighting, we compare the recall of too-dark clips at an equal false-alarm rate.
+All 95\% confidence intervals come from a scene-level cluster bootstrap with
+1,000 resamples~\cite{efron1979bootstrap}. Cost is measured in GPU-hours per
+hour of video.
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Label accuracy against human300}
+
+\begin{table}[t]
+\centering
+\caption{Agreement with human300 (Cohen's $\kappa$, accuracy in brackets).
+Lighting: $\kappa$ / share of too-dark clips caught.}
+\label{tab:acc}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Field & 32B & 4B & 4B LoRA & 8B & CLIP \\
+\midrule
+Table & .67 (.80) & .78 (.86) & .71 (.82) & .53 (.72) & .17 (.44) \\
+Clutter & .52 (.69) & .29 (.50) & .48 (.66) & .40 (.59) & .14 (.42) \\
+Lighting & .56 / 48\% & .52 / 44\% & .68 / 68\% & .14 / 8\% & see text \\
+Placement & .26 & .13 & .18 & .18 & .15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figA_accuracy_human300.png}
+\caption{Left: agreement with human labels on content fields; CLIP is near
+chance. Right: too-dark clips caught by each VLM versus CLIP at the VLM's
+false-alarm rate (CLIP threshold tuned on the test set, i.e.\ its best case).}
+\label{fig:acc}
+\end{figure}
+
+Table~\ref{tab:acc} and Fig.~\ref{fig:acc} present the main comparison. The
+scene-bootstrap 95\% confidence intervals for $\kappa$ are: table appearance,
+32B [0.57, 0.76], LoRA [0.62, 0.78], CLIP [0.07, 0.26]; clutter, 32B
+[0.44, 0.60], LoRA [0.39, 0.57], CLIP [0.05, 0.23]; lighting, 32B
+[0.30, 0.75], LoRA [0.48, 0.84]. The wider lighting intervals reflect that
+there are only 25 too-dark clips. On table appearance and
+clutter, all VLMs clearly outperform CLIP, whose balanced accuracy
+(0.41--0.45) is close to chance (0.33), and the confidence intervals do not
+overlap. For lighting, CLIP ranks dark clips well (AUC 0.92, CI
+0.87--0.97), but at the same false-alarm rate it catches fewer of them: 28\%
+vs.\ 48\% at the 32B model's false-alarm rate and 44\% vs.\ 68\% at the LoRA
+model's, and it ties with the 4B base model (44\% each). With only 25 too-dark
+clips, we can conclude only that the VLM is at least as good as CLIP. When used
+to \emph{count} cells, centered CLIP labels 48\% of the clips as too dark
+(32B: 5\%), which makes it unusable for gap detection.
+
+\textbf{Geometry.} For viewpoint and reach, the correlation between metadata and
+every image-based method is near zero (Spearman: 32B 0.066 / 0.065, CLIP
+0.047 / 0.043). VLM answers also flip wholesale with the phrasing of the
+prompt: with one prompt the model labeled every development clip ``oblique'',
+with another every clip ``top-down''. We therefore use the metadata directly,
+a case where the simple non-generative approach is the right choice.
+
+\textbf{CLIP with alternative prompts.} With prompts modeled on the original CLIP
+paper (short class names $\times$ 6 generic templates), $\kappa$ is 0.08 / 0.20
+for table appearance and $-0.01$ / 0.14 for clutter (raw / centered), and
+lighting gets worse (AUC 0.83). These prompts correlate
+moderately with camera pitch (0.37, CI 0.29--0.44), whereas the original
+prompts reach only 0.05, which shows how sensitive CLIP is to wording.
+
+\textbf{CLIP clustering.} The selected clustering ($k=20$)
+aligns far more with collection site (AMI 0.46) than with table appearance
+(0.14--0.16), clutter (0.11--0.12), lighting (0.04--0.06) or task (0.07), and
+several clusters come almost entirely from a single site. Because the
+clustering groups clips by \emph{where} they were filmed, it cannot reveal
+condition-level gaps.
+
+\textbf{Design ablations.} Number of frames: with 1, 2, 4 and 7 frames, the 32B
+model's placement accuracy is 0.14 / 0.72 / 0.81 / 0.82 and its clutter
+accuracy 0.64 / 0.67 / 0.69 / 0.64, so we use 4 frames (7 frames cost 25\% more
+with no gain). Stability: when the 32B model is rerun on the same inputs, its
+answers agree on 99.7\% (lighting), 99.7\% (table) and 96.5\% (clutter) of
+about 400 clips. A pixel-brightness metric is not a valid reference for
+lighting: about half of the ``darkest'' clips by brightness are in fact dark
+tables under normal light.
+
+\subsection{Error analysis}
+Most errors of the 32B model lie at the boundaries between levels rather than
+being random (Fig.~\ref{fig:err}). Clutter errors (31.3\%) are almost all
+between adjacent levels (many$\rightarrow$some 34, some$\rightarrow$few 24);
+``many'' and ``few'' are swapped only 7 times. Table errors (20.4\%) arise
+mainly between textured and plain light (22 + 21), for example light wood
+grain, a case where human annotators also hesitate. Lighting errors (5.4\%) are
+mostly misses (13 too dark$\rightarrow$normal vs.\ 3 the other way) and are
+concentrated at 403 Fairmont (error rate 0.22 vs.\ $\le$0.04 at the other
+sites), the site with the most dark clips. In 9 (lighting), 43 (table) and 62
+(clutter) clips, the 32B and LoRA models independently give the same answer,
+which differs from the human label; this suggests that some human labels are
+themselves debatable.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{errors_distractors.jpg}
+\caption{Clips where the 32B clutter label disagrees with the human label;
+most are one level off.}
+\label{fig:err}
+\end{figure}
+
+\subsection{LoRA distillation (RQ(a))}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figD_lora_vs_32b.png}
+\caption{LoRA 4B versus 32B teacher: accuracy against human300 (both seeds
+shown as dots) and GPU cost per hour of video.}
+\label{fig:lora}
+\end{figure}
+
+After distillation, the 4B model's clutter $\kappa$ rises from 0.29 to 0.48,
+close to the 32B model (0.52), and its recall of too-dark clips (68\%) is not
+worse than that of the 32B model (48\%). The higher recall likely comes from
+oversampling too-dark clips 3$\times$ in training, which makes the student
+answer ``too dark'' more readily; with 25 dark clips the intervals overlap. On human300, its agreement with the 32B model on clutter rises from
+0.54 to 0.79. A second random seed gives $\kappa$ of
+0.688 / 0.679 / 0.485 (lighting / table / clutter), compared with 0.684 /
+0.707 / 0.480. A variant trained with half of the human300 scenes completely
+held out reaches 0.94 / 0.80 / 0.64 accuracy on those 180 unseen-scene clips,
+matching the 32B model (0.94 / 0.79 / 0.66). As for cost (Fig.~\ref{fig:lora}, Table~\ref{tab:cost}), the 32B model needs 0.107 GPU-hours per hour of video
+(0.77\,s per clip on two GPUs for the 4-frame call), while LoRA 4B needs 0.016,
+about 6.7$\times$ less. Labeling all of DROID (about 350 hours of video) would
+take about 5.6 GPU-hours.
+
+\begin{table}[t]
+\centering
+\caption{Cost and quality of each labeler. GPU-h per video-h: GPU-hours to
+label one hour of video (for the VLMs, the 4-frame content call plus the
+1-frame lighting call). $\kappa$: agreement with human300.}
+\label{tab:cost}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Labeler & GPUs & s/clip & GPU-h/video-h & $\kappa$ table & $\kappa$ clutter \\
+\midrule
+Qwen3-VL-32B (FP8) & 2 A100 & 0.90 & 0.107 & .67 & .52 \\
+LoRA 4B & 1 A100 & 0.27 & 0.016 & .71 & .48 \\
+CLIP ViT-L/14 & 1 A100 & 0.16$^\ast$ & 0.010$^\ast$ & .17 & .14 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+{\scriptsize $^\ast$Rough estimate from the whole job (8.9 min for 3,250 clips, including model loading).}
+\end{table}
+
+\textbf{Hybrid lighting.} We let CLIP pre-select the 20\% of clips most likely
+to be too dark and query the VLM only for those. This saves 80\% of the VLM
+lighting calls. With the 32B model lighting $\kappa$ is unchanged
+(0.573$\rightarrow$0.571); with LoRA it drops from 0.700 to 0.640. These values
+are medians over 50 scene-split repeats (parameters chosen on one half of
+human300, tested on the other), so the VLM-only values differ slightly from
+Table~\ref{tab:acc}. With only 25 dark clips, this result is
+preliminary.
+
+\subsection{Gap matrix on the original sites}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{heatmap_vlm_32b.png}
+\caption{Task $\times$ condition matrix (12 task families with $\ge$30 clips).
+Colour is observed/expected; numbers are clip counts; bold white marks
+candidate gaps. Lighting, table and clutter from 32B, viewpoint and reach from
+metadata.}
+\label{fig:heatmap}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Gaps at the original six sites. O/E: observed/expected; Site:
+O/E with site-stratified expectation.}
+\label{tab:gaps}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Gap & O / E & $q$ & Site & Cause \\
+\midrule
+open $\times$ high view & 1 / 11.4 & .002 & .07 & not explained by site \\
+stack $\times$ few clutter & 1 / 9.8 & .003 & .11 & implied by task \\
+press $\times$ textured & 5 / 28.4 & $<$.001 & .25 & site-caused \\
+close $\times$ textured & 4 / 23.2 & $<$.001 & .42 & site-caused \\
+turn $\times$ high view & 3 / 12.9 & .010 & .29 & site-caused \\
+hang $\times$ many clutter & 1 / 5.9 & .061 & .31 & not enough evidence \\
+press $\times$ far reach & 2 / 8.4 & .061 & .21 & not enough evidence \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:heatmap} and Table~\ref{tab:gaps} present the gap matrix.
+``Open $\times$ high viewpoint'' remains at 0.07 even after stratifying by
+site: every site rarely films the opening of cabinets or drawers from a high
+viewpoint (Fig.~\ref{fig:case}). ``Press'' and ``close'' on textured tables
+are site-caused: table appearance depends heavily on the site (TRI 93\% plain
+light, BAIR 82\% textured), and the sites that recorded pressing happen to have
+plain tables. For users of the data, site-caused gaps are still gaps, but
+knowing the cause tells them how to fill them, for instance by collecting
+``press'' at a site with textured tables such as BAIR. ``Turn $\times$ high
+viewpoint'' is also site-caused: KAIST contributes 67 of the 121 ``turn''
+clips and rarely films from above. In total, the seven candidates split into
+one gap not explained by site, three site-caused gaps, one implied by the task
+and two without enough evidence. Lighting gaps cannot be tested: the 32B model
+labels only 145 clips (5\%) as too dark, 89\% of them from a single site, so
+every task except pick-place has an expected count below 5.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{gap_elevation_high_open.jpg}
+\caption{The gap not explained by site, ``open $\times$ high viewpoint''. Top: the only
+high-viewpoint ``open'' clip; bottom: typical ``open'' clips.}
+\label{fig:case}
+\end{figure}
+
+\subsection{Removal experiment}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figB_removal_experiment.png}
+\caption{Removal experiment: share of artificially deleted cells each method
+recovers, across detection thresholds.}
+\label{fig:removal}
+\end{figure}
+
+We create a known gap by deleting all clips of one task\,$\times$\,condition
+cell and check whether each method finds it with its own labels. All methods
+receive the same cells, and we sweep the threshold over 0.1, 0.25, 0.4 and 0.5.
+The final proposal planned to choose the deleted cells with human labels to
+avoid circularity, but human300 has only 300 clips, too few to form
+task\,$\times$\,condition cells with $E\ge5$. We therefore use the 32B labels as
+the reference and add a reversed run (below).
+At threshold 0.25, with the 32B labels as reference, LoRA recovers 79\% of 19
+table cells and 30\% of 20 clutter cells; the 4B base model recovers 63\% and
+25\%, CLIP 0--5\% and 5--10\%, and the instruction-only baseline 0\% and 5\%
+(Fig.~\ref{fig:removal}). Across thresholds, LoRA reaches up to 89\% and 80\%,
+while CLIP never exceeds 11\% and 15\%; the mean number of other cells newly flagged
+per deletion is mostly below 0.16. For clutter, the LoRA and CLIP confidence intervals overlap
+at threshold 0.25 and separate from 0.4 upward. With metadata as reference,
+all image-based methods recover about 0\% of viewpoint and reach cells, which
+confirms the use of metadata for geometry.
+
+Because using the 32B labels as reference favours LoRA, we also run the
+reversed direction: gaps created with CLIP labels are not recovered by the
+VLMs either (0--15\%). The removal experiment therefore shows that \emph{the
+two tools see different gaps}; human300 shows which one is right. On the real
+data, VLM labels give four content gaps and CLIP labels give three, with
+\textbf{no overlap}.
+
+\subsection{Replication at six new sites}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figC_gap_replication.png}
+\caption{Observed/expected for the original gaps at the original sites
+(hollow) and at six new sites (filled).}
+\label{fig:repl}
+\end{figure}
+
+LoRA, trained only on the original sites, stays close to the 32B model at the
+new sites ($\kappa$ against 32B drops from the original to the new sites as
+follows: table 0.89$\rightarrow$0.79, clutter 0.64$\rightarrow$0.58, lighting
+0.78$\rightarrow$0.67), while CLIP stays near zero. In the removal experiment
+at the new sites, LoRA recovers 60\% / 85\% of table cells (threshold 0.25 /
+0.4), versus 0\% for CLIP.
+
+None of the seven original gaps persists at the new sites
+(Fig.~\ref{fig:repl}). The site-caused gaps disappear as predicted: press
+$\times$ textured rises from 0.18 to 0.80 and close $\times$ textured to 0.81.
+Even ``open $\times$ high viewpoint'' reaches 0.65 ($q=0.69$) at the new sites,
+while stack $\times$ few clutter cannot be tested ($E=2.4$). The new sites have a
+more balanced condition distribution and only one weak candidate gap of their
+own (fold $\times$ high viewpoint, 0/5.1, $q=0.067$). A gap is therefore a
+property of \emph{a particular collection}: a gap ``not explained by site'' is
+one that the site composition of this data cannot explain, and RoboEye
+indicates which kind of data would fill it. Merging the two datasets fills all
+seven original gaps; the merged data has six thin cells, all at a high camera
+viewpoint (other, pour, press, pull, push, use), which are the natural next
+targets for collection.
+
+\subsection{Interactive explorer and implementation}
+We built a bilingual (English/Chinese) Streamlit explorer to help teams decide
+what to collect next. It has six tabs: (1) an overview of task and condition
+distributions; (2) gap cards and the full matrix (Fig.~\ref{fig:demo_gaps}),
+where switching the labeler, e.g.\ from the VLM to CLIP, visibly changes the gap
+list, and each matrix shows that labeler's $\kappa$ against human labels; (3) a
+gap detail page with observed vs.\ expected counts, the $q$ value, the
+site-adjusted ratio, the verdict, the recommended action, per-site charts, and
+the clips in the cell next to random clips of the same task
+(Fig.~\ref{fig:demo_detail}); (4) a dataset comparison that shows, before any
+new collection, which gaps another dataset would fill (the original sites have
+7 gaps and the new sites 1, with none shared, and merging fills all 7); (5)
+tool reliability and cost; and (6) a clip browser that leads from any number
+to the corresponding clips and human labels.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{demo_gaps.jpg}
+\caption{Explorer, gaps tab on the original sites (VLM 32B labels). Each card
+gives observed vs.\ expected clips and the verdict. Tasks with fewer than 30
+clips are hidden by the slider, so ``hang $\times$ many clutter'' is not shown.}
+\label{fig:demo_gaps}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{demo_gap_detail.jpg}
+\caption{Explorer, gap detail for ``open $\times$ high viewpoint'': statistics,
+verdict, explanation, recommended action, where ``open'' clips come from, the
+share of high viewpoint per site, and the only clip in the cell.}
+\label{fig:demo_detail}
+\end{figure}
+
+\textbf{Implementation.} The GPU stages (labeling, LoRA, CLIP) run once on a
+Slurm cluster and produce one table with a row per clip and a column per
+labeler\,$\times$\,condition. Everything downstream is deterministic and runs on
+a CPU. A shared Python package (\texttt{src/roboeye}) holds the condition
+schema, data validation, the gap rule and the agreement metrics, and is used by
+the explorer, a reproduction script and the tests. From the shipped label
+tables, the reproduction script regenerates the reported gap results within
+minutes on a laptop. The repository is an installable Python package with a
+\texttt{roboeye} command-line entry point, and continuous integration runs the
+linter and the tests on every commit. In addition, 64 unit, integration and smoke tests check
+the gap rule, input validation (malformed inputs produce explicit error
+messages), the agreement between the library, the cluster outputs and the
+reported numbers, and that every explorer tab renders in both languages. The
+explorer reads precomputed labels and recomputes gaps live, so it runs offline
+without a GPU. It has been implemented and demonstrated but not evaluated with
+users, so we make no claim about the time it saves.
+
+% =====================================================================
+\section{Discussion}
+
+\textbf{Answer to the main question.} For content conditions, VLM labels
+identify gaps more reliably than CLIP: they agree with human labels, recover
+deliberately deleted cells, and produce a gap list with no overlap with
+CLIP's. This holds across prompts, thresholds, seeds and sites.
+\textbf{RQ(a).} A LoRA-distilled 4B student performs comparably to the 32B
+teacher against human labels at about one seventh of the cost. \textbf{Tool by
+condition type.} Content $\rightarrow$ VLM; geometry $\rightarrow$ metadata;
+lighting $\rightarrow$ VLM, which is at least as good as CLIP and can be
+combined with CLIP pre-filtering.
+
+\textbf{Why CLIP underperforms here.} CLIP is trained to match whole images with
+captions, and in DROID the most prominent visual features are the labs
+themselves (furniture, walls, camera placement). Clustering therefore mainly
+separates sites (AMI 0.46), and zero-shot scores for ``a patterned table'' or
+``a cluttered table'' are dominated by the same scene-level factors. A VLM, in
+contrast, can be given a focused question with explicit level definitions, so
+it attends to the table and counts the objects on it. Neither model reads
+metric geometry reliably from a single exterior view, which is why metadata is
+the better choice there.
+
+\textbf{Balancing quality, reliability, cost and user needs.} The 32B model
+gives the best content labels but needs two GPUs; the distilled 4B model keeps
+the quality at one seventh of the cost, which matters when labeling a whole
+dataset. Reliability shaped several decisions: we dropped fields whose labels
+flipped with the wording of the prompt, fixed decision rules in advance, and
+report confidence intervals. For users, flagging a gap is not enough without a
+cause and a follow-up action, so every gap comes with site-stratified evidence
+and example clips.
+
+\subsection{Addressing TA feedback}
+\label{sec:ta}
+In the proposal discussion (October 2026) the TA judged the idea good and
+asked that, once the system catches a gap, it should also analyse the cause:
+\emph{why} the gap exists and \emph{what} caught it. Anomaly detection by itself
+was not required. Table~\ref{tab:ta} lists our response. The causal analysis
+uses collection metadata (site, collector) only, and we report the
+site/collector confound as a limitation rather than claim more than the data
+supports.
+
+\begin{table*}[t]
+\centering
+\caption{TA feedback from the proposal discussion and how we addressed it.}
+\label{tab:ta}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{13.5cm}@{}}
+\toprule
+Request & What RoboEye does \\
+\midrule
+What caught the gap & Every gap names its condition and level and the labeler
+that produced the labels (VLM 32B, LoRA 4B, CLIP or metadata), with that
+labeler's $\kappa$ against human labels; switching labelers shows how the gap
+list depends on the tool (Sec.~\ref{sec:results}, Fig.~\ref{fig:demo_gaps}). \\
+Evidence & Observed vs.\ expected counts, a binomial test with BH correction,
+and the clips in the cell next to random clips of the same task
+(Fig.~\ref{fig:demo_detail}). \\
+Why it exists & A site-adjusted expectation separates gaps caused by which labs
+collected the data from gaps every lab shares; four verdicts derived from
+statistics, not from an LLM's guess (Table~\ref{tab:gaps}). \\
+What to do & Each verdict comes with an action: collect on purpose, collect at
+a site where the condition is common (e.g.\ press tasks at BAIR), no need to
+collect, or wait for more data. \\
+Check the explanation & The site-caused gaps disappear at six new sites as
+predicted, and merging the datasets fills all seven original gaps
+(Fig.~\ref{fig:repl}). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Hypotheses: tested and assumed}
+Table~\ref{tab:hyp} separates what our experiments establish from what we
+assume.
+
+\begin{table*}[t]
+\centering
+\caption{Status of the project's hypotheses.}
+\label{tab:hyp}
+\footnotesize
+\begin{tabular}{@{}p{9.5cm}p{7cm}@{}}
+\toprule
+Statement & Status \\
+\midrule
+VLM labels are more accurate than CLIP for content conditions & tested (CIs do not overlap) \\
+The labeling tool changes which gaps are found & tested (removal test; 0 overlap) \\
+Qwen3-VL cannot judge viewpoint and reach from images (prompts we tried) & tested \\
+A distilled 4B matches 32B at lower cost & tested \\
+Gaps are explained (or not) by collection site & partly tested: site-caused gaps vanish at new sites as predicted, but the gap not explained by site also weakens there (O/E 0.65) \\
+Filling a gap improves a robot policy & assumed, not tested \\
+The single annotator's labels are correct & assumed; partly checked by model agreement \\
+Results transfer to datasets other than DROID & not tested \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Implications}
+For dataset builders, our findings suggest assessing condition coverage with
+validated labelers rather than embedding maps, and choosing the labeler
+according to the type of condition. For researchers using VLMs as annotators,
+validating each attribute separately is essential: the same model was reliable
+for table appearance but unreliable for viewpoint. These recommendations rest
+on one dataset and one annotator. Broader conclusions would require a second
+dataset, inter-annotator agreement, and a policy experiment showing that
+filling a gap actually improves performance under that condition.
+
+\textbf{Limitations.} (1) human300 relies on a single annotator, so
+inter-annotator agreement could not be assessed. (2) We study only DROID, where
+collection site and collector are confounded (4 of the 6 new sites have a
+single collector). (3) Too-dark clips are scarce (25 in human300, 145 flagged
+by the 32B model), which limits our conclusions on lighting and makes lighting
+gaps untestable. (4) The removal experiment uses the 32B labels as reference,
+which favours LoRA; the reversed run only partly mitigates this. (5) Gaps are
+identified only with respect to the data analysed; we have not shown that
+filling a gap improves a policy, and we did not run a user study. (6) On 44
+human300 clips from scenes unseen in training, the second LoRA seed scores
+below the 32B model (table 0.49 vs.\ 0.59, clutter 0.26 vs.\ 0.45), although
+the 180-clip held-out-scene test shows no drop and the 44-clip intervals are
+wide. (7) The placement levels do not fit opening tasks, so the field was
+dropped. (8) The original video mirror went offline during the project; the
+new-site clips come from Cosmos3-DROID. (9) Three items of the proposal were
+not completed: inducing an object taxonomy with an LLM, natural-language
+queries over the gap matrix, and a full CLIP--VLM hybrid study (only the
+lighting pre-filter was done). We chose to go deeper on the main question
+instead.
+
+\textbf{Model size and label quality.} Model size did not determine label
+quality: the zero-shot 4B model was the best on table appearance but weak on
+clutter, and the 8B model was the worst on lighting. Every labeler must be
+checked against human labels before the gaps it produces can be trusted.
+
+\textbf{Future work.} A second annotator; targeted collection of too-dark
+clips; a second dataset (e.g.\ other Open X-Embodiment datasets); a policy
+experiment that fills a detected gap and measures success under that
+condition; and natural-language queries over the condition table.
+
+% =====================================================================
+\section{Conclusion}
+RoboEye answers the question ``what should we collect next?'' with a list of
+task\,$\times$\,condition cells, each with counts, a likely cause and example
+clips. The tool used to label
+conditions determines which gaps are found: the gaps identified with VLM labels
+and with CLIP labels do not overlap, human labels agree with the VLM far more
+than with CLIP on content, and metadata is the reliable source for geometry. A distilled 4B model
+keeps the approach affordable at dataset scale, and the replication at new
+sites shows that the gaps found are properties of a particular collection that
+targeted additional data can fill.
+
+\section*{Author Contributions}
+Lingwei Li built the task dimension of the pipeline (spaCy instruction
+parsing, used for the task families), implemented the CLIP zero-shot, CLIP
+clustering and instruction-only baselines independently of the VLM pipeline so
+that they would not be tuned against it, and ran the baseline experiments.
+Yifei Ma designed the condition schema and the VLM labeling pipeline, collected
+the human300 labels, ran the prompt ablations, the LoRA distillation, the
+removal experiment and the new-site replication, developed the gap rule and
+its explanation, and built the explorer and the repository. Both authors wrote
+the report and prepared the presentation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
